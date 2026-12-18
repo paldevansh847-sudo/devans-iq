@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Allow: /refund-policy
+Allow: /data-retention
+Allow: /login
+Allow: /signup
+Disallow: /dashboard/
+Disallow: /accept-invite
+Disallow: /reset-password
+Disallow: /forgot-password
+Disallow: /widget-test.html
+
+# Update YOUR-DEVANS-IQ-DOMAIN with your production domain before launch:
+Sitemap: https://YOUR-DEVANS-IQ-DOMAIN/sitemap.xml

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>DEVANS IQ — External Widget Embed Test</title>
+    <style>
+      /* Deliberately aggressive host styles to verify Shadow DOM CSS isolation */
+      body {
+        margin: 0;
+        font-family: Georgia, serif;
+        background: #f8fafc;
+        color: #0f172a;
+        padding: 40px 24px;
+      }
+      button {
+        background: #dc2626 !important;
+        color: #fff !important;
+        border-radius: 0 !important;
+        font-size: 24px !important;
+      }
+      input {
+        border: 4px solid #dc2626 !important;
+      }
+      .card {
+        max-width: 680px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>External Host Website Simulation</h1>
+      <p>
+        This page simulates a third-party customer website with conflicting global CSS rules
+        (red buttons, thick red input borders) to verify Shadow DOM isolation.
+      </p>
+      <p id="status-msg">Checking URL parameter <code>?chatbotId=...</code></p>
+    </div>
+
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var botId = (params.get('chatbotId') || '').trim();
+        var msg = document.getElementById('status-msg');
+        if (!/^[a-zA-Z0-9_-]{3,80}$/.test(botId)) {
+          msg.textContent = 'Add ?chatbotId=YOUR_PUBLIC_CHATBOT_ID to the URL to test your published widget.';
+          return;
+        }
+        msg.textContent = 'Loading widget for public ID: ' + botId + ' on domain ' + window.location.host;
+        var s = document.createElement('script');
+        s.src = '/widget.js';
+        s.setAttribute('data-chatbot-id', botId);
+        s.defer = true;
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

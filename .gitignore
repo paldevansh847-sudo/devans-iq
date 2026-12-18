@@ -1,0 +1,22 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build
+dist
+dist-ssr
+*.local
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Supabase local temp
+supabase/.temp
+supabase/.branches
+
+# Editor / OS
+.DS_Store
+*.log
