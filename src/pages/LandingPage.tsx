@@ -230,31 +230,32 @@ export function LandingPage() {
             </div>
           )}
 
-          {/* Hero Stage: Fits Title + Chrome Hand + Bottom Tagline + CTA in 1 screen before scroll */}
-          <div className="relative flex flex-1 flex-col justify-between px-4 pt-1 pb-5 sm:px-10 sm:pt-2 sm:pb-7">
-            <div className="flex flex-1 flex-col items-center justify-center">
-              {/* Giant Pixel Display Headline */}
-              <div className="relative z-0 flex select-none justify-center">
-                <h1
-                  aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
-                  className="font-pixel whitespace-nowrap text-center text-[clamp(2.25rem,11vw,7.4rem)] leading-[0.9] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
-                >
-                  DEVANS IQ
-                </h1>
-              </div>
-
-              {/* Layered Cybernetic Hand Artwork scaled to svh so CTA stays above fold */}
-              <div className="pointer-events-none relative z-10 -mt-[4svh] flex justify-center sm:-mt-[9svh] lg:-mt-[11svh]">
-                <img
-                  src="/images/hero-hand.jpg"
-                  alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
-                  className="h-[min(37svh,245px)] w-auto object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_78%_84%_at_50%_46%,black_55%,transparent_98%)] sm:h-[min(45svh,350px)] lg:h-[min(49svh,395px)]"
-                />
-              </div>
+          {/* Hero Stage: DEVANS IQ legible above, robotic hand rising cleanly with zero seam, CTA on z-20 */}
+          <div className="relative flex flex-1 flex-col justify-between px-4 pt-3 pb-5 sm:px-10 sm:pt-4 sm:pb-7">
+            {/* Upper Brand Display Title (always fully legible, never occluded by hand) */}
+            <div className="relative z-[5] flex select-none justify-center pt-2 sm:pt-3">
+              <h1
+                aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
+                className="font-pixel whitespace-nowrap text-center text-[clamp(2.4rem,10.8vw,7.4rem)] leading-[0.92] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
+              >
+                DEVANS IQ
+              </h1>
             </div>
 
+            {/* Bottom-Anchored Cybernetic Hand matching 4:3 image box so radial mask hits 0% before all edges */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center sm:bottom-0">
+              <img
+                src="/images/hero-hand.jpg"
+                alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
+                className="hero-hand-blend aspect-[4/3] w-[min(108vw,420px)] max-w-none shrink-0 object-cover sm:h-[58svh] sm:max-h-[430px] sm:w-auto lg:h-[64svh] lg:max-h-[495px]"
+              />
+            </div>
+
+            {/* Subtle Bottom Vignette so tagline & CTA stay crisp over wrist */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-32 bg-gradient-to-t from-[#060B16] via-[#060B16]/85 to-transparent sm:h-32 sm:via-[#060B16]/75" />
+
             {/* Bottom Left Tagline + Bottom Right Pill CTA */}
-            <div className="relative z-20 mt-2 flex shrink-0 flex-col items-start justify-between gap-3 sm:-mt-4 sm:flex-row sm:items-end">
+            <div className="relative z-20 mt-auto flex shrink-0 flex-col items-start justify-between gap-3 pt-4 sm:flex-row sm:items-end">
               <div>
                 <p className="max-w-xs text-sm leading-snug font-medium text-[#F8FAFC] sm:text-lg">
                   Intelligence Behind Every Conversation.
