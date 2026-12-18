@@ -166,14 +166,14 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#04060B] text-[#F8FAFC] selection:bg-[#22D3EE]/30">
-      {/* Top Centered Pill / Minimal Header + Framed Hero */}
-      <div className="mx-auto max-w-7xl px-3 pt-3 sm:px-6 sm:pt-5 lg:px-8">
-        <div className="relative overflow-hidden rounded-[28px] border border-white/[0.1] bg-[#060B16] shadow-[0_30px_90px_rgba(0,0,0,0.75)]">
+      {/* Top Centered Pill / Minimal Header + Framed Hero (fits cleanly inside 1st viewport screen) */}
+      <div className="mx-auto max-w-7xl px-3 pt-2.5 pb-2 sm:px-6 sm:pt-4 lg:px-8">
+        <div className="relative flex min-h-[calc(100svh-1.25rem)] flex-col overflow-hidden rounded-[24px] border border-white/[0.1] bg-[#060B16] shadow-[0_30px_90px_rgba(0,0,0,0.75)] sm:min-h-[calc(100svh-2rem)] sm:rounded-[28px] lg:max-h-[820px]">
           {/* Cobalt & Violet Atmospheric Radial Glow */}
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_42%,rgba(37,99,235,0.42),rgba(124,92,252,0.16)_48%,transparent_78%)]" />
 
           {/* Embedded Top Navbar */}
-          <header className="relative z-20 flex h-16 items-center justify-between px-5 sm:px-8">
+          <header className="relative z-20 flex h-14 shrink-0 items-center justify-between px-4 sm:h-15 sm:px-8">
             <Link to="/" className="focus:outline-none">
               <BrandLogo />
             </Link>
@@ -230,34 +230,36 @@ export function LandingPage() {
             </div>
           )}
 
-          {/* Hero Stage: Pixel Display Wordmark Behind Chrome Cybernetic Hand */}
-          <div className="relative flex min-h-[410px] flex-col justify-between px-4 pt-3 pb-6 sm:min-h-[540px] sm:px-10 sm:pt-6 sm:pb-9 lg:min-h-[600px]">
-            {/* Giant Pixel Display Headline */}
-            <div className="relative z-0 flex select-none justify-center pt-1 sm:pt-4">
-              <h1
-                aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
-                className="font-pixel whitespace-nowrap text-center text-[clamp(2.35rem,11.5vw,8.2rem)] leading-[0.95] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
-              >
-                DEVANS IQ
-              </h1>
-            </div>
+          {/* Hero Stage: Fits Title + Chrome Hand + Bottom Tagline + CTA in 1 screen before scroll */}
+          <div className="relative flex flex-1 flex-col justify-between px-4 pt-1 pb-5 sm:px-10 sm:pt-2 sm:pb-7">
+            <div className="flex flex-1 flex-col items-center justify-center">
+              {/* Giant Pixel Display Headline */}
+              <div className="relative z-0 flex select-none justify-center">
+                <h1
+                  aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
+                  className="font-pixel whitespace-nowrap text-center text-[clamp(2.25rem,11vw,7.4rem)] leading-[0.9] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
+                >
+                  DEVANS IQ
+                </h1>
+              </div>
 
-            {/* Layered Cybernetic Hand Artwork (screen-blended so black background dissolves into cobalt glow) */}
-            <div className="pointer-events-none relative z-10 -mt-8 flex justify-center sm:-mt-22 lg:-mt-34">
-              <img
-                src="/images/hero-hand.jpg"
-                alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
-                className="h-[235px] w-auto object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_78%_84%_at_50%_46%,black_55%,transparent_98%)] sm:h-[360px] md:h-[410px] lg:h-[460px]"
-              />
+              {/* Layered Cybernetic Hand Artwork scaled to svh so CTA stays above fold */}
+              <div className="pointer-events-none relative z-10 -mt-[4svh] flex justify-center sm:-mt-[9svh] lg:-mt-[11svh]">
+                <img
+                  src="/images/hero-hand.jpg"
+                  alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
+                  className="h-[min(37svh,245px)] w-auto object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_78%_84%_at_50%_46%,black_55%,transparent_98%)] sm:h-[min(45svh,350px)] lg:h-[min(49svh,395px)]"
+                />
+              </div>
             </div>
 
             {/* Bottom Left Tagline + Bottom Right Pill CTA */}
-            <div className="relative z-20 mt-2 flex flex-col items-start justify-between gap-4 sm:-mt-6 sm:flex-row sm:items-end">
+            <div className="relative z-20 mt-2 flex shrink-0 flex-col items-start justify-between gap-3 sm:-mt-4 sm:flex-row sm:items-end">
               <div>
-                <p className="max-w-xs text-base leading-snug font-medium text-[#F8FAFC] sm:text-xl">
+                <p className="max-w-xs text-sm leading-snug font-medium text-[#F8FAFC] sm:text-lg">
                   Intelligence Behind Every Conversation.
                 </p>
-                <p className="mt-1 text-xs text-[#94A3B8]">
+                <p className="mt-0.5 text-[11px] text-[#94A3B8] sm:text-xs">
                   Train, customize &amp; deploy AI chatbots on your website in two lines.
                 </p>
               </div>
@@ -265,7 +267,7 @@ export function LandingPage() {
               <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                 <Link
                   to="/signup"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] shadow-lg transition-transform hover:scale-[1.02] sm:w-auto sm:text-sm"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050811] shadow-lg transition-transform hover:scale-[1.02] sm:w-auto sm:py-2.5 sm:text-sm"
                 >
                   Try DEVANS IQ Free
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#050811]/10">
@@ -474,36 +476,39 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Section 4: Desktop Studio Showcase + 4 Corner 3D Cards (VOXA "New creative horizons" layout) */}
-        <section id="studio" className="relative border-t border-white/[0.06] py-14 sm:py-20 lg:py-28">
+        {/* Section 4: Desktop Studio Showcase + 4 Corner 3D Cards — sized to fit 1 screen cleanly */}
+        <section
+          id="studio"
+          className="relative flex flex-col justify-center border-t border-white/[0.06] py-10 sm:py-12 lg:min-h-[calc(100svh-1rem)] lg:py-10"
+        >
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-5xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl lg:text-4xl">
               New business horizons with Multi-Tenant Studio
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#94A3B8] sm:text-base">
-              Configure chatbot behaviour, appearance, custom avatars, domain allowlists, analytics,
-              and audit logs in one lightweight workspace control plane.
+            <p className="mt-2.5 text-xs leading-relaxed text-[#94A3B8] sm:text-sm">
+              Configure chatbot behaviour, appearance, domain allowlists, analytics, and audit logs in
+              one lightweight workspace control plane.
             </p>
           </div>
 
-          <div className="relative mx-auto mt-10 max-w-5xl sm:mt-14 lg:px-6 xl:px-0">
+          <div className="relative mx-auto mt-6 w-full max-w-5xl sm:mt-8 lg:mt-10 lg:px-6 xl:px-0">
             {/* 4 Tilted Visual Corner Cards on Large Screens */}
             <div className="pointer-events-none hidden lg:block">
-              <div className="absolute -top-8 -left-2 z-20 w-36 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-10 xl:-left-10 xl:w-44">
-                <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-24 w-full object-cover xl:h-32" />
-                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Vector Knowledge</div>
+              <div className="absolute -top-6 -left-2 z-20 w-32 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-7 xl:-left-8 xl:w-40">
+                <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-20 w-full object-cover xl:h-24" />
+                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Vector Knowledge</div>
               </div>
-              <div className="absolute -top-8 -right-2 z-20 w-36 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-10 xl:-right-10 xl:w-44">
-                <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-24 w-full object-cover xl:h-32" />
-                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Custom Studio Bot</div>
+              <div className="absolute -top-6 -right-2 z-20 w-32 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-7 xl:-right-8 xl:w-40">
+                <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-20 w-full object-cover xl:h-24" />
+                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Custom Studio Bot</div>
               </div>
-              <div className="absolute -bottom-8 -left-2 z-20 w-36 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-10 xl:-left-10 xl:w-44">
-                <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-24 w-full object-cover xl:h-32" />
-                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">RLS Isolation</div>
+              <div className="absolute -bottom-6 -left-2 z-20 w-32 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-7 xl:-left-8 xl:w-40">
+                <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-20 w-full object-cover xl:h-24" />
+                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">RLS Isolation</div>
               </div>
-              <div className="absolute -bottom-8 -right-2 z-20 w-36 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-10 xl:-right-10 xl:w-44">
-                <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-24 w-full object-cover xl:h-32" />
-                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Token Analytics</div>
+              <div className="absolute -bottom-6 -right-2 z-20 w-32 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-7 xl:-right-8 xl:w-40">
+                <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-20 w-full object-cover xl:h-24" />
+                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Token Analytics</div>
               </div>
             </div>
 
@@ -542,7 +547,7 @@ export function LandingPage() {
               </div>
 
               {/* Window Body */}
-              <div className="grid min-h-[340px] md:grid-cols-12">
+              <div className="grid min-h-[260px] sm:min-h-[290px] md:grid-cols-12">
                 {/* Mock App Sidebar */}
                 <div className="hidden border-r border-white/[0.06] bg-[#080D18] p-4 md:col-span-3 md:flex md:flex-col md:justify-between">
                   <div className="space-y-4">
