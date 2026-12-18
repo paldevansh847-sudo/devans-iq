@@ -231,30 +231,30 @@ export function LandingPage() {
           )}
 
           {/* Hero Stage: Pixel Display Wordmark Behind Chrome Cybernetic Hand */}
-          <div className="relative flex min-h-[470px] flex-col justify-between px-5 pt-4 pb-6 sm:min-h-[580px] sm:px-10 sm:pt-6 sm:pb-9">
+          <div className="relative flex min-h-[410px] flex-col justify-between px-4 pt-3 pb-6 sm:min-h-[540px] sm:px-10 sm:pt-6 sm:pb-9 lg:min-h-[600px]">
             {/* Giant Pixel Display Headline */}
-            <div className="relative z-0 flex select-none justify-center pt-2 sm:pt-4">
+            <div className="relative z-0 flex select-none justify-center pt-1 sm:pt-4">
               <h1
                 aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
-                className="font-pixel text-center text-[3.1rem] leading-[0.95] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)] sm:text-[6.2rem] lg:text-[8.2rem]"
+                className="font-pixel whitespace-nowrap text-center text-[clamp(2.35rem,11.5vw,8.2rem)] leading-[0.95] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
               >
                 DEVANS IQ
               </h1>
             </div>
 
             {/* Layered Cybernetic Hand Artwork (screen-blended so black background dissolves into cobalt glow) */}
-            <div className="pointer-events-none relative z-10 -mt-14 flex justify-center sm:-mt-28 lg:-mt-36">
+            <div className="pointer-events-none relative z-10 -mt-8 flex justify-center sm:-mt-22 lg:-mt-34">
               <img
                 src="/images/hero-hand.jpg"
                 alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
-                className="h-[290px] w-auto object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_78%_84%_at_50%_46%,black_55%,transparent_98%)] sm:h-[400px] lg:h-[460px]"
+                className="h-[235px] w-auto object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_78%_84%_at_50%_46%,black_55%,transparent_98%)] sm:h-[360px] md:h-[410px] lg:h-[460px]"
               />
             </div>
 
             {/* Bottom Left Tagline + Bottom Right Pill CTA */}
-            <div className="relative z-20 -mt-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="relative z-20 mt-2 flex flex-col items-start justify-between gap-4 sm:-mt-6 sm:flex-row sm:items-end">
               <div>
-                <p className="max-w-xs text-lg leading-snug font-medium text-[#F8FAFC] sm:text-xl">
+                <p className="max-w-xs text-base leading-snug font-medium text-[#F8FAFC] sm:text-xl">
                   Intelligence Behind Every Conversation.
                 </p>
                 <p className="mt-1 text-xs text-[#94A3B8]">
@@ -262,10 +262,10 @@ export function LandingPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                 <Link
                   to="/signup"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] shadow-lg transition-transform hover:scale-[1.02] sm:text-sm"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] shadow-lg transition-transform hover:scale-[1.02] sm:w-auto sm:text-sm"
                 >
                   Try DEVANS IQ Free
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#050811]/10">
@@ -280,10 +280,10 @@ export function LandingPage() {
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section 2: GET GROUNDED — Mobile Shadow DOM Widget Mockup (VOXA "GET INSPIRED" layout) */}
-        <section id="grounded" className="grid items-center gap-12 py-20 lg:grid-cols-12 lg:py-28">
-          {/* Left: Glowing Cobalt Card holding Phone Mockup */}
-          <div className="relative flex justify-center lg:col-span-6">
-            <div className="relative w-full max-w-md rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(37,99,235,0.45),rgba(17,24,39,0.85)_72%)] p-5 sm:p-7 border border-white/[0.08]">
+        <section id="grounded" className="grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
+          {/* Left on desktop, second on mobile/tablet: Glowing Cobalt Card holding Phone Mockup */}
+          <div className="order-2 relative flex justify-center lg:order-1 lg:col-span-6">
+            <div className="relative w-full max-w-md rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(37,99,235,0.45),rgba(17,24,39,0.85)_72%)] p-4 sm:p-7 border border-white/[0.08]">
               {/* iPhone Bezel Mockup */}
               <div className="mx-auto overflow-hidden rounded-[34px] border-[5px] border-[#1E293B] bg-[#070B14] shadow-2xl">
                 {/* Status Bar & Dynamic Notch */}
@@ -371,9 +371,9 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Right: Pixel Heading + Copy + White Pill CTA */}
-          <div className="space-y-5 lg:col-span-6">
-            <h2 className="font-pixel text-4xl leading-[0.95] font-bold tracking-tight text-[#7DAEFF] sm:text-6xl">
+          {/* Right on desktop, first on mobile/tablet: Pixel Heading + Copy + White Pill CTA */}
+          <div className="order-1 space-y-5 lg:order-2 lg:col-span-6">
+            <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
               GET
               <br />
               GROUNDED
@@ -407,9 +407,9 @@ export function LandingPage() {
         </section>
 
         {/* Section 3: ADVANCED RAG — Left Copy + Right 2x2 Frosted Cobalt Cards */}
-        <section id="advanced-rag" className="grid items-center gap-12 border-t border-white/[0.06] py-20 lg:grid-cols-12 lg:py-28">
+        <section id="advanced-rag" className="grid items-center gap-10 border-t border-white/[0.06] py-14 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
           <div className="space-y-5 lg:col-span-5">
-            <h2 className="font-pixel text-4xl leading-[0.95] font-bold tracking-tight text-[#7DAEFF] sm:text-6xl">
+            <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
               ADVANCED
               <br />
               RAG
@@ -442,7 +442,7 @@ export function LandingPage() {
                       key={card.id}
                       type="button"
                       onClick={() => setActivePromptIdx(idx)}
-                      className={`flex min-h-[145px] flex-col justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+                      className={`flex min-h-[112px] flex-col justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer sm:min-h-[145px] ${
                         active
                           ? 'border-[#22D3EE]/70 bg-[#0D2149]/90 shadow-[0_0_24px_rgba(34,211,238,0.18)]'
                           : 'border-white/[0.1] bg-[#09152E]/80 hover:border-white/25'
@@ -475,9 +475,9 @@ export function LandingPage() {
         </section>
 
         {/* Section 4: Desktop Studio Showcase + 4 Corner 3D Cards (VOXA "New creative horizons" layout) */}
-        <section id="studio" className="relative border-t border-white/[0.06] py-20 lg:py-28">
+        <section id="studio" className="relative border-t border-white/[0.06] py-14 sm:py-20 lg:py-28">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-5xl">
               New business horizons with Multi-Tenant Studio
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[#94A3B8] sm:text-base">
@@ -486,23 +486,23 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="relative mx-auto mt-14 max-w-5xl">
+          <div className="relative mx-auto mt-10 max-w-5xl sm:mt-14 lg:px-6 xl:px-0">
             {/* 4 Tilted Visual Corner Cards on Large Screens */}
             <div className="pointer-events-none hidden lg:block">
-              <div className="absolute -top-10 -left-8 z-20 w-44 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
-                <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-32 w-full object-cover" />
+              <div className="absolute -top-8 -left-2 z-20 w-36 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-10 xl:-left-10 xl:w-44">
+                <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-24 w-full object-cover xl:h-32" />
                 <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Vector Knowledge</div>
               </div>
-              <div className="absolute -top-10 -right-8 z-20 w-44 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
-                <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-32 w-full object-cover" />
+              <div className="absolute -top-8 -right-2 z-20 w-36 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-10 xl:-right-10 xl:w-44">
+                <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-24 w-full object-cover xl:h-32" />
                 <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Custom Studio Bot</div>
               </div>
-              <div className="absolute -bottom-10 -left-8 z-20 w-44 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
-                <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-32 w-full object-cover" />
+              <div className="absolute -bottom-8 -left-2 z-20 w-36 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-10 xl:-left-10 xl:w-44">
+                <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-24 w-full object-cover xl:h-32" />
                 <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">RLS Isolation</div>
               </div>
-              <div className="absolute -bottom-10 -right-8 z-20 w-44 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
-                <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-32 w-full object-cover" />
+              <div className="absolute -bottom-8 -right-2 z-20 w-36 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-10 xl:-right-10 xl:w-44">
+                <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-24 w-full object-cover xl:h-32" />
                 <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Token Analytics</div>
               </div>
             </div>
@@ -510,13 +510,13 @@ export function LandingPage() {
             {/* Central Desktop macOS Window Frame */}
             <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0B101B] shadow-[0_30px_100px_rgba(37,99,235,0.22)]">
               {/* Window Title Bar */}
-              <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#111827] px-4 py-3">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#111827] px-3 py-2.5 sm:px-4 sm:py-3">
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
                 </div>
-                <div className="rounded-md border border-white/[0.06] bg-[#080D18] px-4 py-1 text-[11px] text-[#94A3B8]">
+                <div className="max-w-[140px] truncate rounded-md border border-white/[0.06] bg-[#080D18] px-2.5 py-1 text-[10px] text-[#94A3B8] sm:max-w-none sm:px-4 sm:text-[11px]">
                   devans-iq.netlify.app/dashboard/chatbots
                 </div>
                 <div className="flex items-center gap-1 rounded-md border border-white/10 bg-[#080D18] p-0.5 text-[10px]">
@@ -665,19 +665,19 @@ export function LandingPage() {
         </section>
 
         {/* Section 5: PRICING — Deep Cobalt Watermark Matrix (like bottom-right VOXA panel) */}
-        <section id="pricing" className="py-20">
-          <div className="relative overflow-hidden rounded-[28px] border border-white/[0.1] bg-[linear-gradient(180deg,#163F96_0%,#0B1D47_46%,#060C19_100%)] p-6 sm:p-10 lg:p-12">
+        <section id="pricing" className="py-14 sm:py-20">
+          <div className="relative overflow-hidden rounded-[24px] border border-white/[0.1] bg-[linear-gradient(180deg,#163F96_0%,#0B1D47_46%,#060C19_100%)] p-5 sm:rounded-[28px] sm:p-10 lg:p-12">
             {/* Watermark Pixel Display Word */}
             <div
               aria-hidden="true"
-              className="font-pixel pointer-events-none select-none text-[3.4rem] leading-none font-bold tracking-wider text-white/[0.1] sm:text-[7rem] lg:text-[9.5rem]"
+              className="font-pixel pointer-events-none select-none text-[clamp(2.5rem,13vw,9.5rem)] leading-none font-bold tracking-wider text-white/[0.1]"
             >
               PRICING
             </div>
 
-            <div className="relative -mt-4 flex flex-col justify-between gap-4 sm:-mt-8 sm:flex-row sm:items-end">
+            <div className="relative -mt-3 flex flex-col justify-between gap-4 sm:-mt-8 sm:flex-row sm:items-end">
               <div>
-                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                <h2 className="text-xl font-bold tracking-tight text-white sm:text-4xl">
                   Discover structured plans of DEVANS IQ
                 </h2>
                 <p className="mt-2 text-xs text-blue-100/75 sm:text-sm">
@@ -707,9 +707,65 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Matrix Table */}
-            <div className="mt-8 overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
+            {/* Mobile Card Layout (< md) — Zero Horizontal Scroll */}
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 md:hidden">
+              {(
+                [
+                  { key: 'free', name: 'Free', tag: 'Configurable', highlight: false },
+                  { key: 'starter', name: 'Starter', tag: 'Launch Pending', highlight: false },
+                  { key: 'pro', name: 'Pro', tag: 'Recommended', highlight: true },
+                  { key: 'business', name: 'Business', tag: 'Scale Ready', highlight: false },
+                ] as const
+              ).map((tier, colIdx) => (
+                <div
+                  key={tier.name}
+                  className={`rounded-2xl border p-4 ${
+                    tier.highlight
+                      ? 'border-white/30 bg-white/[0.12]'
+                      : 'border-white/15 bg-black/25'
+                  }`}
+                >
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                    <span className="text-sm font-semibold text-white">{tier.name}</span>
+                    <span
+                      className={`text-[11px] font-medium ${
+                        tier.highlight ? 'text-[#22D3EE]' : 'text-blue-200/75'
+                      }`}
+                    >
+                      {tier.tag}
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-2 text-xs">
+                    {pricingView === 'features'
+                      ? pricingRows.map((row) => (
+                          <div key={row.feature} className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">{row.feature}</span>
+                            <span className="font-medium text-white">{row[tier.key]}</span>
+                          </div>
+                        ))
+                      : [
+                          ['Groq Streaming & RAG', true, true, true, true],
+                          ['Domain Allowlists & Limits', true, true, true, true],
+                          ['Team RBAC Invites', true, true, true, true],
+                          ['Audit & Email Logs', false, true, true, true],
+                        ].map((row) => (
+                          <div key={String(row[0])} className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">{row[0]}</span>
+                            {row[colIdx + 1] ? (
+                              <Check className="h-3.5 w-3.5 text-[#22D3EE]" />
+                            ) : (
+                              <span className="text-blue-200/45">—</span>
+                            )}
+                          </div>
+                        ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Matrix Table (>= md) */}
+            <div className="mt-8 hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-white/15 text-blue-100">
                     <th className="py-4 pr-4 font-medium">Plan Structure</th>
