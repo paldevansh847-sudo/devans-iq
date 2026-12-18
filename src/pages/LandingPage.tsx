@@ -1,12 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Activity,
-  ArrowRight,
-  BarChart3,
+  ArrowUpRight,
   Bot,
-  Briefcase,
-  Building2,
   Check,
   ChevronDown,
   Code2,
@@ -14,187 +10,120 @@ import {
   Database,
   FileText,
   Globe,
-  GraduationCap,
-  Layers,
-  Lock,
   Menu,
   MessageSquare,
-  Palette,
-  ShieldCheck,
-  ShoppingBag,
+  Search,
+  Settings,
   Sparkles,
   Users,
   X,
-  Zap,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { usePageMeta } from '@/lib/seo'
 
-const capabilities = [
+const mobileSuggestions = [
   {
-    icon: Database,
-    title: 'Grounded Knowledge Base',
-    description:
-      'Ingest website URLs, PDFs, DOCX, TXT, Markdown, CSVs, and custom Q&A pairs with automated chunking and pgvector similarity search.',
-    accent: 'text-[#22D3EE] bg-[#22D3EE]/10 border-[#22D3EE]/20',
+    chip: 'Return policy',
+    question: 'What is your 30-day return policy?',
+    answer: 'Unused items qualify for a full refund within 30 days of delivery once inspected.',
+    source: 'return-policy-2026.pdf',
   },
   {
-    icon: Sparkles,
-    title: 'Configurable Behaviour',
-    description:
-      'Tailor system instructions, personality, tone, response length, fallback answers, and strict rules for each assistant.',
-    accent: 'text-[#7C5CFC] bg-[#7C5CFC]/15 border-[#7C5CFC]/25',
+    chip: 'Domain setup',
+    question: 'How do I allowlist my website?',
+    answer: 'Open Studio -> Deploy, add your host domain (e.g. portal.yourcompany.com), and click Publish.',
+    source: 'deployment-docs.md',
   },
   {
-    icon: Layers,
-    title: 'Shadow DOM CSS Isolation',
-    description:
-      'Your embedded widget renders inside an isolated Shadow DOM so host website styles never break chat layout, typography, or colors.',
-    accent: 'text-[#22D3EE] bg-[#22D3EE]/10 border-[#22D3EE]/20',
-  },
-  {
-    icon: Code2,
-    title: 'Two-Line Script Deployment',
-    description:
-      'Publish an immutable configuration snapshot, allowlist approved website domains, and embed without exposing any AI API keys.',
-    accent: 'text-[#7C5CFC] bg-[#7C5CFC]/15 border-[#7C5CFC]/25',
-  },
-  {
-    icon: Lock,
-    title: 'Strict Tenant Isolation',
-    description:
-      'Built from the database up with PostgreSQL Row Level Security (RLS), composite tenant keys, and server-side RBAC roles.',
-    accent: 'text-[#22D3EE] bg-[#22D3EE]/10 border-[#22D3EE]/20',
-  },
-  {
-    icon: Zap,
-    title: 'Server-Side Streaming AI',
-    description:
-      'Low-latency Groq streaming responses with source citations, prompt boundary guards, rate limits, and monthly quota checks.',
-    accent: 'text-[#7C5CFC] bg-[#7C5CFC]/15 border-[#7C5CFC]/25',
+    chip: 'API security',
+    question: 'Is my Groq API key safe?',
+    answer: 'Yes. Only your public chatbot ID sits in the HTML embed; Groq inference runs strictly server-side.',
+    source: 'security-architecture.md',
   },
 ]
 
-const steps = [
+const advancedCards = [
   {
-    step: '01',
-    title: 'Create & Train',
-    description:
-      'Create a workspace chatbot and ingest business PDFs, help docs, website URLs, or curated Q&A pairs into its dedicated index.',
+    id: 'rag',
+    prompt: 'Draft a customer support reply citing our verified refund policy PDF',
+    reply: 'Based on return-policy-2026.pdf: annual plans include a 14-day refund window, processed directly to your workspace billing contact.',
+    cite: 'return-policy-2026.pdf • Chunk #4',
   },
   {
-    step: '02',
-    title: 'Customize & Preview',
-    description:
-      'Dial in instructions, brand palette, avatar, and starter questions—then test grounded responses inside Chatbot Studio.',
+    id: 'rls',
+    prompt: 'Explain how tenant workspaces isolate chatbots and knowledge chunks',
+    reply: 'PostgreSQL Row Level Security (RLS), role checks, and composite foreign keys bind every chunk and message strictly to its workspace.',
+    cite: 'rls-isolation-spec.md • Chunk #2',
   },
   {
-    step: '03',
-    title: 'Allowlist & Embed',
-    description:
-      'Approve your domain, publish a snapshot, paste the two-line script tag onto your site, and monitor usage from your dashboard.',
-  },
-]
-
-const useCases = [
-  {
-    icon: Building2,
-    title: 'SaaS Product Support',
-    description:
-      'Answer technical onboarding, billing, and API documentation questions accurately with source citations linking to help guides.',
+    id: 'embed',
+    prompt: 'Generate a 2-line website widget snippet with zero exposed secrets',
+    reply: '<script src="https://YOUR-DOMAIN/widget.js" data-chatbot-id="PUBLIC_ID" defer></script> — protected by Origin allowlist & rate limits.',
+    cite: 'widget-deploy-guide.md • Chunk #1',
   },
   {
-    icon: ShoppingBag,
-    title: 'E-Commerce Storefronts',
-    description:
-      'Resolve pre-sale shipping timelines, sizing specs, and return policies instantly using your live storefront policies.',
-  },
-  {
-    icon: Briefcase,
-    title: 'Digital Agencies',
-    description:
-      'Manage isolated workspaces per client brand with independent knowledge bases, custom widget branding, and role permissions.',
-  },
-  {
-    icon: GraduationCap,
-    title: 'Education & Institutes',
-    description:
-      'Provide 24/7 admissions, syllabus, and campus handbook answers grounded strictly in approved institutional documents.',
+    id: 'lang',
+    prompt: 'Answer a multilingual FAQ using custom chatbot tone and fallback rules',
+    reply: 'Follows Studio Behaviour settings (tone, length, language) and gracefully uses your configured fallback when retrieval finds no match.',
+    cite: 'studio-behaviour.md • Chunk #3',
   },
 ]
 
-const sampleQuestions = [
+const pricingRows = [
   {
-    q: 'What is your 30-day return policy?',
-    a: 'Unused items may be returned within 30 days of delivery for a full refund once inspected.',
-    cite: 'return-policy-2026.pdf • 94% match',
+    feature: 'AI Chatbots & Studio',
+    sub: 'Independent config, persona & Shadow DOM widget',
+    free: 'Starter Cap',
+    starter: 'Expanded Cap',
+    pro: 'Multi-Brand',
+    business: 'Scale Cap',
   },
   {
-    q: 'How is workspace data isolated?',
-    a: 'Every workspace enforces PostgreSQL Row Level Security (RLS), membership checks, and composite chatbot-to-chunk keys.',
-    cite: 'security-architecture.md • 91% match',
+    feature: 'Knowledge Sources',
+    sub: 'URLs, PDF, DOCX, TXT, MD, CSV & Q&A pairs',
+    free: 'Base Storage',
+    starter: 'Growth Storage',
+    pro: 'High Storage',
+    business: 'Max Storage',
   },
   {
-    q: 'Do website visitors need an API key?',
-    a: 'No. The embed script carries only a public chatbot ID—Groq inference and domain checks run strictly server-side.',
-    cite: 'widget-deployment-guide • 96% match',
-  },
-]
-
-const widgetSwatches = [
-  { name: 'Electric Violet', primary: '#7C5CFC', secondary: '#22D3EE' },
-  { name: 'Cyan Pulse', primary: '#0891B2', secondary: '#22D3EE' },
-  { name: 'Emerald Trust', primary: '#059669', secondary: '#34D399' },
-  { name: 'Slate Pro', primary: '#334155', secondary: '#94A3B8' },
-]
-
-const planTiers = [
-  {
-    name: 'Free',
-    desc: 'Evaluate Studio, RAG ingestion, and widget embedding.',
-    items: ['Configured chatbot allowance', 'Knowledge storage cap', 'Monthly message & token quotas'],
+    feature: 'Monthly Quotas',
+    sub: 'Atomic message & token reservations',
+    free: 'Trial Allowance',
+    starter: 'Standard Quota',
+    pro: 'High Throughput',
+    business: 'Enterprise Cap',
   },
   {
-    name: 'Starter',
-    desc: 'For small businesses automating front-line customer FAQs.',
-    items: ['Expanded chatbot & storage caps', 'Domain allowlisting & Studio', 'Daily usage analytics'],
-  },
-  {
-    name: 'Pro',
-    desc: 'For growing teams & storefronts scaling AI conversations.',
-    highlight: true,
-    items: ['Higher monthly quotas', 'Additional AI model choices', 'Multi-member workspace roles'],
-  },
-  {
-    name: 'Business',
-    desc: 'For agencies and multi-brand organizations.',
-    items: ['Highest workspace allowances', 'Immutable audit trail', 'Priority support readiness'],
+    feature: 'Workspace Governance',
+    sub: 'RBAC team invites & immutable audit logs',
+    free: 'Core Workspace',
+    starter: 'Team Roles',
+    pro: 'Full Audit Trail',
+    business: 'Priority Ready',
   },
 ]
 
 const faqs = [
   {
     q: 'Do I or my website visitors need our own Groq API key?',
-    a: 'No. Your published widget uses only a public chatbot identifier. All AI inference, knowledge retrieval, domain verification, and rate limits execute server-side through DEVANS IQ.',
+    a: 'No. The embed script carries only your public chatbot identifier. All AI inference, knowledge retrieval, domain checks, and monthly quotas execute server-side on DEVANS IQ.',
   },
   {
     q: 'How is customer workspace data kept isolated?',
-    a: 'Workspaces are enforced at the PostgreSQL layer using Row Level Security (RLS), server-validated roles (Owner, Admin, Member), and composite foreign keys across chatbots, knowledge chunks, domains, and conversations.',
+    a: 'Every workspace is enforced at the PostgreSQL layer via Row Level Security (RLS), membership validation (Owner, Admin, Member), and composite foreign keys.',
   },
   {
-    q: 'What knowledge formats can I train my chatbot on?',
-    a: 'DEVANS IQ supports website URLs (with SSRF and private-IP protection), PDF, DOCX, TXT, Markdown, CSV, plain text entries, and structured Q&A pairs.',
+    q: 'What knowledge formats are supported?',
+    a: 'Website URLs (with SSRF and private-IP protection), PDF, DOCX, TXT, Markdown, CSV, plain text entries, and structured Q&A pairs.',
   },
   {
-    q: 'Will editing Studio drafts affect my live website widget?',
-    a: 'No. Live websites read from an explicit published snapshot. You can iterate on instructions, colors, and suggested questions in Studio Preview safely until you click Republish.',
+    q: 'Will editing Studio drafts break my live website widget?',
+    a: 'No. Published websites read from an explicit published snapshot. You can test Behaviour, Appearance, and RAG in Studio Preview safely until clicking Republish.',
   },
   {
     q: 'Are commercial subscription prices finalized?',
-    a: 'Commercial pricing and payment gateway activation remain pending owner confirmation before public billing launch. Configurable plan entitlements and quotas are already enforced server-side.',
+    a: 'Commercial pricing and payment gateway activation remain pending owner review prior to public launch. Configurable plan entitlements and quotas are already enforced server-side.',
   },
 ]
 
@@ -210,655 +139,671 @@ export function LandingPage() {
   usePageMeta({
     title: 'DEVANS IQ — Intelligence Behind Every Conversation',
     description:
-      'Build, train, customize, and deploy production-ready AI chatbots grounded in your business knowledge—without exposing API keys or writing backend code.',
+      'Build, train, customize, and deploy production-ready AI chatbots grounded in your business knowledge with zero exposed API keys.',
     canonicalPath: '/',
   })
 
-  const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [previewTab, setPreviewTab] = useState<'rag' | 'widget' | 'snippet'>('rag')
-  const [activeSampleIdx, setActiveSampleIdx] = useState(0)
-  const [swatchIdx, setSwatchIdx] = useState(0)
-  const [widgetPos, setWidgetPos] = useState<'right' | 'left'>('right')
-  const [copiedSnippet, setCopiedSnippet] = useState(false)
+  const [mobileChipIdx, setMobileChipIdx] = useState(0)
+  const [activePromptIdx, setActivePromptIdx] = useState(0)
+  const [pricingView, setPricingView] = useState<'features' | 'quotas'>('features')
+  const [studioView, setStudioView] = useState<'preview' | 'snippet'>('preview')
+  const [copied, setCopied] = useState(false)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
 
-  const currentSample = sampleQuestions[activeSampleIdx]
-  const currentSwatch = widgetSwatches[swatchIdx]
+  const currentMobile = mobileSuggestions[mobileChipIdx]
+  const currentPrompt = advancedCards[activePromptIdx]
 
-  const handleCopySnippet = async () => {
+  const copySnippet = async () => {
     try {
       await navigator.clipboard.writeText(EMBED_SNIPPET)
-      setCopiedSnippet(true)
-      setTimeout(() => setCopiedSnippet(false), 2000)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     } catch {
-      setCopiedSnippet(false)
+      setCopied(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#080D18] text-[#F8FAFC]">
-      {/* Sticky Navbar */}
-      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#080D18]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="focus:outline-none">
-            <BrandLogo />
-          </Link>
+    <div className="min-h-screen bg-[#04060B] text-[#F8FAFC] selection:bg-[#22D3EE]/30">
+      {/* Top Centered Pill / Minimal Header + Framed Hero */}
+      <div className="mx-auto max-w-7xl px-3 pt-3 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="relative overflow-hidden rounded-[28px] border border-white/[0.1] bg-[#060B16] shadow-[0_30px_90px_rgba(0,0,0,0.75)]">
+          {/* Cobalt & Violet Atmospheric Radial Glow */}
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_42%,rgba(37,99,235,0.42),rgba(124,92,252,0.16)_48%,transparent_78%)]" />
 
-          <nav className="hidden items-center gap-7 text-sm text-[#94A3B8] md:flex" aria-label="Primary">
-            <a href="#capabilities" className="transition-colors hover:text-[#F8FAFC]">
-              Capabilities
-            </a>
-            <a href="#how-it-works" className="transition-colors hover:text-[#F8FAFC]">
-              How It Works
-            </a>
-            <a href="#use-cases" className="transition-colors hover:text-[#F8FAFC]">
-              Use Cases
-            </a>
-            <a href="#knowledge" className="transition-colors hover:text-[#F8FAFC]">
-              Knowledge
-            </a>
-            <a href="#pricing" className="transition-colors hover:text-[#F8FAFC]">
-              Plans
-            </a>
-            <a href="#faq" className="transition-colors hover:text-[#F8FAFC]">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link to="/login" className="hidden sm:inline-block">
-              <Button variant="ghost" size="sm">
-                Log in
-              </Button>
+          {/* Embedded Top Navbar */}
+          <header className="relative z-20 flex h-16 items-center justify-between px-5 sm:px-8">
+            <Link to="/" className="focus:outline-none">
+              <BrandLogo />
             </Link>
-            <Link to="/signup">
-              <Button size="sm">
-                Get Started <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-lg p-2 text-[#94A3B8] hover:bg-white/5 hover:text-[#F8FAFC] md:hidden"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
 
-        {mobileMenuOpen && (
-          <div className="border-t border-white/[0.08] bg-[#080D18] px-4 py-4 md:hidden">
-            <nav className="flex flex-col space-y-3 text-sm text-[#94A3B8]" aria-label="Mobile navigation">
-              <a href="#capabilities" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#F8FAFC]">
-                Capabilities
+            <nav className="hidden items-center gap-7 text-xs font-medium text-[#CBD5E1] md:flex" aria-label="Primary">
+              <a href="#grounded" className="transition-colors hover:text-white">
+                Features
               </a>
-              <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#F8FAFC]">
-                How It Works
+              <a href="#advanced-rag" className="transition-colors hover:text-white">
+                Advanced RAG
               </a>
-              <a href="#use-cases" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#F8FAFC]">
-                Use Cases
+              <a href="#studio" className="transition-colors hover:text-white">
+                Studio
               </a>
-              <a href="#knowledge" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#F8FAFC]">
-                Knowledge Engine
+              <a href="#pricing" className="transition-colors hover:text-white">
+                Pricing
               </a>
-              <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#F8FAFC]">
-                Plans
-              </a>
-              <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#F8FAFC]">
+              <a href="#faq" className="transition-colors hover:text-white">
                 FAQ
               </a>
-              <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="pt-1 font-medium text-[#F8FAFC]">
-                Log in to Dashboard
-              </Link>
             </nav>
-          </div>
-        )}
-      </header>
 
-      <main>
-        {/* 1. Hero Section */}
-        <section className="relative overflow-hidden pt-14 pb-20 sm:pt-22 sm:pb-28">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(124,92,252,0.16),transparent_58%)]" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(248,250,252,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(248,250,252,0.03)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+            <div className="flex items-center gap-2.5">
+              <Link
+                to="/login"
+                className="hidden rounded-full border border-white/15 bg-black/30 px-4 py-1.5 text-xs font-medium text-[#F8FAFC] transition-colors hover:bg-white/10 sm:inline-flex"
+              >
+                Launch App
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="rounded-lg p-2 text-[#CBD5E1] hover:bg-white/10 md:hidden"
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
+          </header>
 
-          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#111827]/90 px-3.5 py-1 text-xs font-medium text-[#CBD5E1]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#22D3EE]" />
-                Multi-Tenant B2B AI Chatbot Platform
-              </div>
-              <h1 className="text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-6xl">
-                Intelligence Behind{' '}
-                <span className="bg-gradient-to-r from-[#7C5CFC] to-[#22D3EE] bg-clip-text text-transparent">
-                  Every Conversation
-                </span>
-              </h1>
-              <p className="mt-6 text-base leading-relaxed text-[#94A3B8] sm:text-lg">
-                Build, train, customize, and deploy production-ready AI chatbots grounded in your
-                business knowledge—isolated per workspace and live on your website with two lines of HTML.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <Link to="/signup">
-                  <Button size="lg">
-                    Create Free Workspace <ArrowRight className="h-4 w-4" />
-                  </Button>
+          {mobileMenuOpen && (
+            <div className="relative z-20 border-y border-white/10 bg-[#050811]/95 px-5 py-4 md:hidden">
+              <nav className="flex flex-col space-y-3 text-sm text-[#CBD5E1]" aria-label="Mobile menu">
+                <a href="#grounded" onClick={() => setMobileMenuOpen(false)}>Features</a>
+                <a href="#advanced-rag" onClick={() => setMobileMenuOpen(false)}>Advanced RAG</a>
+                <a href="#studio" onClick={() => setMobileMenuOpen(false)}>Studio</a>
+                <a href="#pricing" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
+                <a href="#faq" onClick={() => setMobileMenuOpen(false)}>FAQ</a>
+                <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="font-semibold text-[#22D3EE]">
+                  Launch App / Log in →
                 </Link>
-                <a href="#how-it-works">
-                  <Button variant="secondary" size="lg">
-                    See How It Works
-                  </Button>
-                </a>
-              </div>
+              </nav>
+            </div>
+          )}
 
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#94A3B8]">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#22D3EE]" /> PostgreSQL RLS Isolation
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Zap className="h-3.5 w-3.5 text-[#7C5CFC]" /> Server-Side Groq Inference
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Layers className="h-3.5 w-3.5 text-[#22D3EE]" /> Shadow DOM Widget (~17 kB)
-                </span>
-              </div>
+          {/* Hero Stage: Pixel Display Wordmark Behind Chrome Cybernetic Hand */}
+          <div className="relative flex min-h-[470px] flex-col justify-between px-5 pt-4 pb-6 sm:min-h-[580px] sm:px-10 sm:pt-6 sm:pb-9">
+            {/* Giant Pixel Display Headline */}
+            <div className="relative z-0 flex select-none justify-center pt-2 sm:pt-4">
+              <h1
+                aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
+                className="font-pixel text-center text-[3.1rem] leading-[0.95] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)] sm:text-[6.2rem] lg:text-[8.2rem]"
+              >
+                DEVANS IQ
+              </h1>
             </div>
 
-            {/* Interactive Studio Workbench Showcase */}
-            <div className="mx-auto mt-14 max-w-5xl rounded-2xl border border-white/[0.1] bg-[#111827]/90 p-2 shadow-2xl">
-              <div className="rounded-xl border border-white/[0.06] bg-[#080D18] p-4 sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#7C5CFC]/20 text-[#7C5CFC]">
-                      <Bot className="h-5 w-5" />
+            {/* Layered Cybernetic Hand Artwork (screen-blended so black background dissolves into cobalt glow) */}
+            <div className="pointer-events-none relative z-10 -mt-14 flex justify-center sm:-mt-28 lg:-mt-36">
+              <img
+                src="/images/hero-hand.jpg"
+                alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
+                className="h-[290px] w-auto object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_78%_84%_at_50%_46%,black_55%,transparent_98%)] sm:h-[400px] lg:h-[460px]"
+              />
+            </div>
+
+            {/* Bottom Left Tagline + Bottom Right Pill CTA */}
+            <div className="relative z-20 -mt-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="max-w-xs text-lg leading-snug font-medium text-[#F8FAFC] sm:text-xl">
+                  Intelligence Behind Every Conversation.
+                </p>
+                <p className="mt-1 text-xs text-[#94A3B8]">
+                  Train, customize &amp; deploy AI chatbots on your website in two lines.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  to="/signup"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] shadow-lg transition-transform hover:scale-[1.02] sm:text-sm"
+                >
+                  Try DEVANS IQ Free
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#050811]/10">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Section 2: GET GROUNDED — Mobile Shadow DOM Widget Mockup (VOXA "GET INSPIRED" layout) */}
+        <section id="grounded" className="grid items-center gap-12 py-20 lg:grid-cols-12 lg:py-28">
+          {/* Left: Glowing Cobalt Card holding Phone Mockup */}
+          <div className="relative flex justify-center lg:col-span-6">
+            <div className="relative w-full max-w-md rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(37,99,235,0.45),rgba(17,24,39,0.85)_72%)] p-5 sm:p-7 border border-white/[0.08]">
+              {/* iPhone Bezel Mockup */}
+              <div className="mx-auto overflow-hidden rounded-[34px] border-[5px] border-[#1E293B] bg-[#070B14] shadow-2xl">
+                {/* Status Bar & Dynamic Notch */}
+                <div className="flex items-center justify-between px-6 pt-3 pb-2 text-[10px] font-medium text-[#CBD5E1]">
+                  <span>9:41</span>
+                  <div className="h-3.5 w-20 rounded-full bg-black" />
+                  <span>5G •••</span>
+                </div>
+
+                <div className="space-y-4 px-4 pt-2 pb-5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7C5CFC]/25 text-xs font-bold text-[#22D3EE]">
+                      D
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold">Chatbot Studio — Support Assistant</div>
-                      <div className="text-xs text-[#94A3B8]">Interactive UI simulation • Sample data</div>
+                    <span className="rounded-full border border-[#22D3EE]/30 bg-[#22D3EE]/10 px-2.5 py-0.5 text-[10px] font-medium text-[#22D3EE]">
+                      Shadow DOM Live
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="text-base font-semibold text-[#F8FAFC]">Hi, Business Owner!</div>
+                    <div className="text-[11px] text-[#94A3B8]">
+                      Ready to test grounded knowledge answers?
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#111827] p-1">
-                    {(
-                      [
-                        { id: 'rag', label: 'RAG Preview' },
-                        { id: 'widget', label: 'Widget Theme' },
-                        { id: 'snippet', label: '2-Line Embed' },
-                      ] as const
-                    ).map((t) => (
+
+                  {/* Interactive Chips inside Mobile Mockup */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {mobileSuggestions.map((s, idx) => (
                       <button
-                        key={t.id}
+                        key={s.chip}
                         type="button"
-                        onClick={() => setPreviewTab(t.id)}
-                        className={`rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                          previewTab === t.id
-                            ? 'bg-[#7C5CFC] text-white'
-                            : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                        onClick={() => setMobileChipIdx(idx)}
+                        className={`rounded-lg border px-2.5 py-1 text-[10px] transition-colors cursor-pointer ${
+                          mobileChipIdx === idx
+                            ? 'border-[#22D3EE] bg-[#22D3EE]/15 text-[#F8FAFC]'
+                            : 'border-white/10 bg-white/[0.04] text-[#94A3B8] hover:text-[#F8FAFC]'
                         }`}
                       >
-                        {t.label}
+                        {s.chip}
                       </button>
                     ))}
                   </div>
+
+                  {/* Live Reply Bubble inside Phone */}
+                  <div className="rounded-xl border border-white/[0.08] bg-[#111827] p-3 text-[11px] leading-relaxed">
+                    <div className="font-medium text-[#22D3EE]">{currentMobile.question}</div>
+                    <p className="mt-1 text-[#CBD5E1]">{currentMobile.answer}</p>
+                    <div className="mt-2 inline-flex items-center gap-1 rounded bg-[#182235] px-2 py-0.5 text-[9px] text-[#94A3B8]">
+                      <Database className="h-2.5 w-2.5 text-[#22D3EE]" /> {currentMobile.source}
+                    </div>
+                  </div>
+
+                  {/* Bottom 2 Visual Cards inside Phone (matching VOXA photo cards) */}
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-[10px] text-[#94A3B8]">
+                      <span>Indexed Modules</span>
+                      <span className="text-[#22D3EE]">pgvector</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1220]">
+                        <img
+                          src="/images/corner-docs.jpg"
+                          alt="3D translucent knowledge document layers"
+                          className="h-24 w-full object-cover"
+                        />
+                        <div className="px-2 py-1.5 text-[10px] font-medium text-[#F8FAFC]">
+                          Docs &amp; URLs
+                        </div>
+                      </div>
+                      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1220]">
+                        <img
+                          src="/images/corner-bot.jpg"
+                          alt="3D AI assistant core sphere"
+                          className="h-24 w-full object-cover"
+                        />
+                        <div className="px-2 py-1.5 text-[10px] font-medium text-[#F8FAFC]">
+                          AI Persona
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              </div>
+            </div>
+          </div>
 
-                {previewTab === 'rag' && (
-                  <div className="mt-6 grid gap-6 md:grid-cols-12">
-                    <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#111827] p-4 md:col-span-5">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                        1. Indexed Knowledge Sources
-                      </div>
-                      <div className="flex items-center justify-between rounded-lg bg-[#182235] px-3 py-2 text-xs">
-                        <span className="flex items-center gap-2 truncate">
-                          <Globe className="h-3.5 w-3.5 shrink-0 text-[#22D3EE]" />
-                          docs.example.com
-                        </span>
-                        <Badge variant="success">Indexed</Badge>
-                      </div>
-                      <div className="flex items-center justify-between rounded-lg bg-[#182235] px-3 py-2 text-xs">
-                        <span className="flex items-center gap-2 truncate">
-                          <FileText className="h-3.5 w-3.5 shrink-0 text-[#7C5CFC]" />
-                          return-policy-2026.pdf
-                        </span>
-                        <Badge variant="success">Indexed</Badge>
-                      </div>
+          {/* Right: Pixel Heading + Copy + White Pill CTA */}
+          <div className="space-y-5 lg:col-span-6">
+            <h2 className="font-pixel text-4xl leading-[0.95] font-bold tracking-tight text-[#7DAEFF] sm:text-6xl">
+              GET
+              <br />
+              GROUNDED
+            </h2>
+            <h3 className="text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
+              DEVANS IQ — Everything your team needs for customer AI
+            </h3>
+            <p className="max-w-lg text-sm leading-relaxed text-[#94A3B8] sm:text-base">
+              Ingest website URLs, PDFs, DOCX, TXT, Markdown, CSV files, and Q&amp;A pairs into an
+              isolated vector knowledge base. Every chatbot streams grounded answers with real
+              citations and follows strict fallback rules when information isn&apos;t present.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-xs text-[#CBD5E1]">
+              {['Website Crawling (SSRF Safe)', 'PDF & DOCX', 'Q&A Pairs', 'Zero CSS Leakage'].map(
+                (tag) => (
+                  <span key={tag} className="rounded-full border border-white/10 bg-[#111827] px-3 py-1">
+                    {tag}
+                  </span>
+                ),
+              )}
+            </div>
+            <div className="pt-2">
+              <Link
+                to="/signup"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-transform hover:scale-[1.02] sm:text-sm"
+              >
+                Create Workspace <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
 
-                      <div className="pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                        2. Try a Sample Question
-                      </div>
-                      <div className="space-y-1.5">
-                        {sampleQuestions.map((item, idx) => (
-                          <button
-                            key={item.q}
-                            type="button"
-                            onClick={() => setActiveSampleIdx(idx)}
-                            className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
-                              activeSampleIdx === idx
-                                ? 'border-[#7C5CFC]/60 bg-[#7C5CFC]/15 text-[#F8FAFC]'
-                                : 'border-white/[0.06] bg-[#080D18] text-[#94A3B8] hover:text-[#F8FAFC]'
-                            }`}
-                          >
-                            {item.q}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+        {/* Section 3: ADVANCED RAG — Left Copy + Right 2x2 Frosted Cobalt Cards */}
+        <section id="advanced-rag" className="grid items-center gap-12 border-t border-white/[0.06] py-20 lg:grid-cols-12 lg:py-28">
+          <div className="space-y-5 lg:col-span-5">
+            <h2 className="font-pixel text-4xl leading-[0.95] font-bold tracking-tight text-[#7DAEFF] sm:text-6xl">
+              ADVANCED
+              <br />
+              RAG
+            </h2>
+            <h3 className="text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
+              Create, train &amp; deploy with DEVANS IQ
+            </h3>
+            <p className="text-sm leading-relaxed text-[#94A3B8] sm:text-base">
+              From instant policy lookups to multi-tenant support orchestration, DEVANS IQ pairs fast
+              Groq streaming with PostgreSQL Row Level Security and atomic monthly quotas. Click any
+              card to preview how grounded citations work.
+            </p>
+            <div className="pt-2">
+              <Link
+                to="/signup"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-transform hover:scale-[1.02] sm:text-sm"
+              >
+                Start Building <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
 
-                    <div className="flex flex-col justify-between rounded-xl border border-white/[0.06] bg-[#111827] p-4 md:col-span-7">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5 text-xs text-[#94A3B8]">
-                          <span>Live Studio Test Thread</span>
-                          <span className="font-mono text-[11px] text-[#22D3EE]">pgvector top-k match</span>
-                        </div>
-                        <div className="flex justify-end">
-                          <div className="max-w-[85%] rounded-xl rounded-br-sm bg-[#7C5CFC] px-3.5 py-2 text-xs text-white">
-                            {currentSample.q}
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-start gap-1.5">
-                          <div className="max-w-[90%] rounded-xl rounded-bl-sm border border-white/[0.08] bg-[#182235] px-3.5 py-2.5 text-xs leading-relaxed text-[#F8FAFC]">
-                            {currentSample.a}
-                          </div>
-                          <span className="inline-flex items-center gap-1.5 rounded-md border border-[#22D3EE]/30 bg-[#22D3EE]/10 px-2 py-0.5 text-[10px] text-[#22D3EE]">
-                            <Database className="h-3 w-3" /> Citation: {currentSample.cite}
-                          </span>
-                        </div>
+          <div className="lg:col-span-7">
+            <div className="rounded-3xl border border-white/[0.08] bg-[radial-gradient(circle_at_70%_30%,rgba(37,99,235,0.42),rgba(10,16,32,0.95)_75%)] p-5 sm:p-6">
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                {advancedCards.map((card, idx) => {
+                  const active = activePromptIdx === idx
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => setActivePromptIdx(idx)}
+                      className={`flex min-h-[145px] flex-col justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#22D3EE]/70 bg-[#0D2149]/90 shadow-[0_0_24px_rgba(34,211,238,0.18)]'
+                          : 'border-white/[0.1] bg-[#09152E]/80 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="space-y-2.5">
+                        <Sparkles className={`h-4 w-4 ${active ? 'text-[#22D3EE]' : 'text-[#7DAEFF]'}`} />
+                        <p className="text-xs leading-relaxed font-medium text-[#E2E8F0]">
+                          {card.prompt}
+                        </p>
                       </div>
+                      <span className="text-[10px] font-medium text-[#94A3B8]">DEVANS IQ</span>
+                    </button>
+                  )
+                })}
+              </div>
 
-                      <div className="mt-5 flex items-center justify-between rounded-lg border border-white/10 bg-[#080D18] px-3 py-2 text-xs text-[#94A3B8]">
-                        <span className="flex items-center gap-2">
-                          <MessageSquare className="h-3.5 w-3.5" />
-                          Grounded only in this chatbot&apos;s workspace chunks...
-                        </span>
-                        <span className="rounded bg-[#182235] px-2 py-0.5 text-[10px] text-[#CBD5E1]">
-                          Sample
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {previewTab === 'widget' && (
-                  <div className="mt-6 grid gap-6 md:grid-cols-12">
-                    <div className="space-y-4 rounded-xl border border-white/[0.06] bg-[#111827] p-4 md:col-span-5">
-                      <div>
-                        <div className="text-xs font-semibold text-[#F8FAFC]">Brand Accent Swatch</div>
-                        <div className="mt-2.5 grid grid-cols-2 gap-2">
-                          {widgetSwatches.map((s, i) => (
-                            <button
-                              key={s.name}
-                              type="button"
-                              onClick={() => setSwatchIdx(i)}
-                              className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors cursor-pointer ${
-                                swatchIdx === i
-                                  ? 'border-white/40 bg-[#182235] text-[#F8FAFC]'
-                                  : 'border-white/[0.06] bg-[#080D18] text-[#94A3B8]'
-                              }`}
-                            >
-                              <span
-                                className="h-3.5 w-3.5 shrink-0 rounded-full"
-                                style={{ background: `linear-gradient(135deg, ${s.primary}, ${s.secondary})` }}
-                              />
-                              <span className="truncate">{s.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-semibold text-[#F8FAFC]">Launcher Position</div>
-                        <div className="mt-2 grid grid-cols-2 gap-2">
-                          {(['right', 'left'] as const).map((pos) => (
-                            <button
-                              key={pos}
-                              type="button"
-                              onClick={() => setWidgetPos(pos)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs capitalize transition-colors cursor-pointer ${
-                                widgetPos === pos
-                                  ? 'border-[#7C5CFC] bg-[#7C5CFC]/15 text-[#F8FAFC]'
-                                  : 'border-white/[0.06] bg-[#080D18] text-[#94A3B8]'
-                              }`}
-                            >
-                              Bottom {pos}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="rounded-lg border border-white/[0.06] bg-[#080D18] p-3 text-xs text-[#94A3B8]">
-                        Draft appearance updates live inside Studio Preview while published websites keep
-                        their stable snapshot until republished.
-                      </div>
-                    </div>
-
-                    <div className="relative flex min-h-[260px] flex-col justify-between rounded-xl border border-white/[0.06] bg-[#111827] p-5 md:col-span-7">
-                      <div className="text-xs text-[#94A3B8]">Host Website Container (Shadow DOM Preview)</div>
-                      <div className={`flex flex-col ${widgetPos === 'left' ? 'items-start' : 'items-end'} gap-2.5`}>
-                        <div className="w-full max-w-[270px] overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-xl">
-                          <div
-                            className="flex items-center gap-2.5 px-3.5 py-2.5 text-white"
-                            style={{
-                              background: `linear-gradient(135deg, ${currentSwatch.primary}, ${currentSwatch.secondary})`,
-                            }}
-                          >
-                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-xs font-bold">
-                              D
-                            </div>
-                            <div className="min-w-0">
-                              <div className="truncate text-xs font-semibold">Support Assistant</div>
-                              <div className="text-[10px] opacity-85">Powered by DEVANS IQ</div>
-                            </div>
-                          </div>
-                          <div className="space-y-2 p-3 text-xs">
-                            <div className="rounded-lg bg-white/[0.07] px-2.5 py-2 text-[#F8FAFC]">
-                              Hi! Ask me anything from our verified knowledge base.
-                            </div>
-                            <div
-                              className="inline-block rounded-full border px-2.5 py-1 text-[10px]"
-                              style={{ borderColor: currentSwatch.secondary, color: currentSwatch.secondary }}
-                            >
-                              Return policy?
-                            </div>
-                          </div>
-                        </div>
-                        <div
-                          className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white shadow-lg"
-                          style={{ backgroundColor: currentSwatch.primary }}
-                        >
-                          <MessageSquare className="h-3.5 w-3.5" /> Chat with us
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {previewTab === 'snippet' && (
-                  <div className="mt-6 space-y-4 rounded-xl border border-white/[0.06] bg-[#111827] p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-[#94A3B8]">
-                        Paste before <code className="text-[#F8FAFC]">&lt;/body&gt;</code> on any allowlisted domain
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary">Zero API keys in browser</Badge>
-                        <Button size="sm" variant="secondary" onClick={handleCopySnippet}>
-                          {copiedSnippet ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                          {copiedSnippet ? 'Copied' : 'Copy'}
-                        </Button>
-                      </div>
-                    </div>
-                    <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#080D18] p-4 font-mono text-xs leading-relaxed text-[#22D3EE]">
-                      {EMBED_SNIPPET}
-                    </pre>
-                    <p className="text-xs text-[#94A3B8]">
-                      Your public chatbot ID only identifies which published assistant to load; Origin/Referer
-                      allowlisting, IP/bot rate limits, and workspace quotas are all checked on DEVANS IQ servers.
-                    </p>
-                  </div>
-                )}
+              {/* Grounded Output Bar below 2x2 grid */}
+              <div className="mt-4 rounded-2xl border border-white/[0.1] bg-[#060B16]/90 p-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#22D3EE]">
+                  <span className="font-semibold">Simulated Grounded Output</span>
+                  <span className="rounded bg-[#111827] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
+                    {currentPrompt.cite}
+                  </span>
+                </div>
+                <p className="mt-2 leading-relaxed text-[#CBD5E1]">{currentPrompt.reply}</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. Product Capabilities */}
-        <section id="capabilities" className="border-t border-white/[0.06] py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-3">Capabilities</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">Built for Real Business Workflows</h2>
-              <p className="mt-3 text-[#94A3B8]">
-                Everything required to move from scattered business documents to a secure, embedded
-                AI assistant.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {capabilities.map((f) => (
-                <Card key={f.title} className="transition-colors hover:border-white/20">
-                  <CardHeader>
-                    <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-lg border ${f.accent}`}>
-                      <f.icon className="h-5 w-5" />
-                    </div>
-                    <CardTitle>{f.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm leading-relaxed text-[#94A3B8]">{f.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+        {/* Section 4: Desktop Studio Showcase + 4 Corner 3D Cards (VOXA "New creative horizons" layout) */}
+        <section id="studio" className="relative border-t border-white/[0.06] py-20 lg:py-28">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+              New business horizons with Multi-Tenant Studio
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-[#94A3B8] sm:text-base">
+              Configure chatbot behaviour, appearance, custom avatars, domain allowlists, analytics,
+              and audit logs in one lightweight workspace control plane.
+            </p>
           </div>
-        </section>
 
-        {/* 3. How It Works */}
-        <section id="how-it-works" className="border-t border-white/[0.06] bg-[#111827]/40 py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-3">Workflow</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">Three Steps from Setup to Live Widget</h2>
-              <p className="mt-3 text-[#94A3B8]">
-                Launch grounded customer assistants in minutes without standing up custom AI backends.
-              </p>
+          <div className="relative mx-auto mt-14 max-w-5xl">
+            {/* 4 Tilted Visual Corner Cards on Large Screens */}
+            <div className="pointer-events-none hidden lg:block">
+              <div className="absolute -top-10 -left-8 z-20 w-44 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
+                <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-32 w-full object-cover" />
+                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Vector Knowledge</div>
+              </div>
+              <div className="absolute -top-10 -right-8 z-20 w-44 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
+                <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-32 w-full object-cover" />
+                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Custom Studio Bot</div>
+              </div>
+              <div className="absolute -bottom-10 -left-8 z-20 w-44 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
+                <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-32 w-full object-cover" />
+                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">RLS Isolation</div>
+              </div>
+              <div className="absolute -bottom-10 -right-8 z-20 w-44 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl">
+                <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-32 w-full object-cover" />
+                <div className="px-3 py-2 text-[11px] font-medium text-[#CBD5E1]">Token Analytics</div>
+              </div>
             </div>
-            <div className="relative mt-12 grid gap-8 md:grid-cols-3">
-              {steps.map((s) => (
-                <div
-                  key={s.step}
-                  className="relative rounded-xl border border-white/[0.08] bg-[#111827] p-6"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold tracking-widest text-[#22D3EE]">
-                      STEP {s.step}
-                    </span>
-                    <span className="h-2 w-2 rounded-full bg-[#7C5CFC]" />
+
+            {/* Central Desktop macOS Window Frame */}
+            <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0B101B] shadow-[0_30px_100px_rgba(37,99,235,0.22)]">
+              {/* Window Title Bar */}
+              <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#111827] px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                </div>
+                <div className="rounded-md border border-white/[0.06] bg-[#080D18] px-4 py-1 text-[11px] text-[#94A3B8]">
+                  devans-iq.netlify.app/dashboard/chatbots
+                </div>
+                <div className="flex items-center gap-1 rounded-md border border-white/10 bg-[#080D18] p-0.5 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setStudioView('preview')}
+                    className={`rounded px-2 py-0.5 cursor-pointer ${
+                      studioView === 'preview' ? 'bg-[#7C5CFC] text-white' : 'text-[#94A3B8]'
+                    }`}
+                  >
+                    Studio UI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudioView('snippet')}
+                    className={`rounded px-2 py-0.5 cursor-pointer ${
+                      studioView === 'snippet' ? 'bg-[#7C5CFC] text-white' : 'text-[#94A3B8]'
+                    }`}
+                  >
+                    Embed
+                  </button>
+                </div>
+              </div>
+
+              {/* Window Body */}
+              <div className="grid min-h-[340px] md:grid-cols-12">
+                {/* Mock App Sidebar */}
+                <div className="hidden border-r border-white/[0.06] bg-[#080D18] p-4 md:col-span-3 md:flex md:flex-col md:justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#111827] px-2.5 py-1.5 text-xs text-[#94A3B8]">
+                      <Search className="h-3.5 w-3.5" /> Search workspace...
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      {[
+                        { icon: Bot, label: 'My Chatbots', active: true },
+                        { icon: Database, label: 'Knowledge Base' },
+                        { icon: MessageSquare, label: 'Conversations' },
+                        { icon: Users, label: 'Team & Roles' },
+                        { icon: Settings, label: 'Settings & Audit' },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 ${
+                            item.active
+                              ? 'bg-[#7C5CFC]/20 text-[#F8FAFC]'
+                              : 'text-[#94A3B8]'
+                          }`}
+                        >
+                          <item.icon className="h-3.5 w-3.5" />
+                          <span>{item.label}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <h3 className="mt-3 text-lg font-semibold">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">{s.description}</p>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#111827] p-2.5 text-[10px] text-[#94A3B8]">
+                    Published snapshot stays locked while editing drafts.
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
 
-        {/* 4. Use Cases */}
-        <section id="use-cases" className="border-t border-white/[0.06] py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-3">Use Cases</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">Designed Across B2B Teams</h2>
-              <p className="mt-3 text-[#94A3B8]">
-                One control plane to build and monitor assistants across storefronts, SaaS docs, and client portals.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {useCases.map((u) => (
-                <Card key={u.title} className="transition-colors hover:border-white/15">
-                  <CardHeader>
-                    <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-[#182235] text-[#22D3EE]">
-                      <u.icon className="h-4 w-4" />
+                {/* Mock Main Studio Area */}
+                <div className="p-5 sm:p-7 md:col-span-9">
+                  {studioView === 'preview' ? (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#22D3EE]/15 text-[#22D3EE]">
+                            <Bot className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-[#F8FAFC]">
+                              Support Assistant • Sample Studio View
+                            </div>
+                            <div className="text-[11px] text-[#94A3B8]">
+                              Draft Behaviour + Grounded RAG Preview
+                            </div>
+                          </div>
+                        </div>
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                          Published Snapshot Live
+                        </span>
+                      </div>
+
+                      <div className="space-y-3 text-xs">
+                        <div className="ml-auto max-w-md rounded-xl rounded-br-sm bg-[#1E293B] px-3.5 py-2.5 text-[#F8FAFC]">
+                          Show customers how to install our support widget on any domain.
+                        </div>
+                        <div className="max-w-lg space-y-2.5 rounded-xl rounded-bl-sm border border-white/[0.08] bg-[#111827] p-4 text-[#CBD5E1]">
+                          <p>
+                            Add your allowed domain in Studio Deploy, publish your snapshot, and paste
+                            the 2-line script before &lt;/body&gt;. No Groq key is ever sent to browsers.
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px]">
+                            <span className="inline-flex items-center gap-1 rounded border border-[#22D3EE]/30 bg-[#22D3EE]/10 px-2 py-0.5 text-[#22D3EE]">
+                              <FileText className="h-3 w-3" /> deployment-guide.pdf
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded border border-white/10 bg-[#080D18] px-2 py-0.5 text-[#94A3B8]">
+                              <Globe className="h-3 w-3" /> Origin allowlisted
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <CardTitle className="text-base">{u.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs leading-relaxed text-[#94A3B8]">{u.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Knowledge Training & Studio Snapshot Deep Dive */}
-        <section id="knowledge" className="border-t border-white/[0.06] bg-[#111827]/40 py-20">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-            <Card className="p-2">
-              <CardHeader>
-                <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE]">
-                  <Database className="h-4 w-4" /> Knowledge Ingestion &amp; RAG
-                </div>
-                <CardTitle className="text-xl">Train From Files, Websites &amp; Q&amp;A</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm text-[#94A3B8]">
-                <p>
-                  Queued background workers validate uploads and URLs (blocking private/local IPs against
-                  SSRF), extract clean text, embed chunks into pgvector, and track per-source status.
-                </p>
-                <div className="rounded-lg border border-white/[0.06] bg-[#080D18] p-3 font-mono text-[11px] text-[#CBD5E1]">
-                  Validate → Extract → Clean → Chunk → Embed → pgvector → Cite
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {['Website URLs', 'PDF', 'DOCX', 'TXT', 'Markdown', 'CSV', 'Manual Text', 'Q&A Pairs'].map(
-                    (fmt) => (
-                      <Badge key={fmt} variant="secondary">
-                        {fmt}
-                      </Badge>
-                    ),
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC]">
+                          <Code2 className="h-4 w-4 text-[#22D3EE]" /> Two-Line Website Embed
+                        </div>
+                        <button
+                          type="button"
+                          onClick={copySnippet}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#111827] px-3 py-1.5 text-xs text-[#F8FAFC] hover:bg-white/10 cursor-pointer"
+                        >
+                          {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copied ? 'Copied' : 'Copy Snippet'}
+                        </button>
+                      </div>
+                      <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#060911] p-4 font-mono text-xs text-[#22D3EE]">
+                        {EMBED_SNIPPET}
+                      </pre>
+                      <p className="text-xs text-[#94A3B8]">
+                        Runs inside an isolated Shadow DOM (`~17 kB`) with IP &amp; chatbot rate limiting
+                        and workspace-level monthly message/token enforcement.
+                      </p>
+                    </div>
                   )}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            <Card className="p-2">
-              <CardHeader>
-                <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#7C5CFC]">
-                  <Palette className="h-4 w-4" /> Studio &amp; Safe Deployment
+            {/* Mobile/Tablet Visual Grid Replacement for Corner Cards */}
+            <div className="mt-6 grid grid-cols-2 gap-3 lg:hidden">
+              {[
+                { src: '/images/corner-docs.jpg', label: 'Vector Knowledge' },
+                { src: '/images/corner-bot.jpg', label: 'Studio Behaviour' },
+                { src: '/images/corner-shield.jpg', label: 'RLS Isolation' },
+                { src: '/images/corner-chart.jpg', label: 'Token Analytics' },
+              ].map((card) => (
+                <div key={card.label} className="overflow-hidden rounded-xl border border-white/10 bg-[#0B101B]">
+                  <img src={card.src} alt={card.label} className="h-28 w-full object-cover" />
+                  <div className="px-3 py-2 text-xs font-medium text-[#CBD5E1]">{card.label}</div>
                 </div>
-                <CardTitle className="text-xl">Draft Isolation &amp; Domain Controls</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm text-[#94A3B8]">
-                <p>
-                  Customize colors, fonts, avatars, welcome prompts, and suggested questions inside
-                  Chatbot Studio. Unsaved or draft edits never affect live visitors until republished.
-                </p>
-                <div className="grid gap-2.5 sm:grid-cols-2 text-xs">
-                  <div className="rounded-lg border border-white/[0.06] bg-[#080D18] p-3 text-[#CBD5E1]">
-                    Shadow DOM widget isolation
-                  </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-[#080D18] p-3 text-[#CBD5E1]">
-                    Server-enforced domain allowlist
-                  </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-[#080D18] p-3 text-[#CBD5E1]">
-                    Per-IP &amp; per-bot rate limiting
-                  </div>
-                  <div className="rounded-lg border border-white/[0.06] bg-[#080D18] p-3 text-[#CBD5E1]">
-                    Instant unpublish kill-switch
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        {/* 6. Analytics & Governance */}
-        <section className="border-t border-white/[0.06] py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-3">Operations &amp; Governance</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">Analytics &amp; Governance Ready</h2>
-              <p className="mt-3 text-[#94A3B8]">
-                Built for operational teams needing transparent usage accounting and multi-user controls.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-6 sm:grid-cols-3">
-              <Card>
-                <CardHeader>
-                  <BarChart3 className="mb-2 h-5 w-5 text-[#22D3EE]" />
-                  <CardTitle className="text-base">Real Usage &amp; Token Metrics</CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-[#94A3B8]">
-                  Inspect conversations, message counts, token consumption, daily trends, and per-chatbot
-                  breakdowns across 7d, 30d, and 90d windows.
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <Users className="mb-2 h-5 w-5 text-[#7C5CFC]" />
-                  <CardTitle className="text-base">Workspaces &amp; RBAC Roles</CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-[#94A3B8]">
-                  Switch between multiple workspaces and invite teammates using expiring tokens with
-                  Owner, Admin, and Member permissions.
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <ShieldCheck className="mb-2 h-5 w-5 text-[#22D3EE]" />
-                  <CardTitle className="text-base">Immutable Audit Trail</CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-[#94A3B8]">
-                  Append-only workspace audit logs and atomic monthly quota reservations shared across
-                  Studio AI Preview and live website widgets.
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        {/* 7. Structured Plans */}
-        <section id="pricing" className="border-t border-white/[0.06] bg-[#111827]/40 py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-3">Plans</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">Structured Plans as You Scale</h2>
-              <p className="mt-3 text-[#94A3B8]">
-                Commercial pricing is finalized prior to payment activation. Entitlements and monthly
-                allowances are enforced server-side.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {planTiers.map((tier) => (
-                <Card
-                  key={tier.name}
-                  className={tier.highlight ? 'border-[#7C5CFC]/60 bg-[#182235]/80' : ''}
-                >
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle>{tier.name}</CardTitle>
-                      {tier.highlight && <Badge>Recommended</Badge>}
-                    </div>
-                    <p className="text-sm text-[#94A3B8]">{tier.desc}</p>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="text-xs font-medium text-[#22D3EE]">
-                      Configurable Plan • Launch Pricing Pending
-                    </div>
-                    <ul className="space-y-2 text-sm text-[#94A3B8]">
-                      {tier.items.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7C5CFC]" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <Link to="/signup" className="block pt-2">
-                      <Button
-                        variant={tier.highlight ? 'default' : 'secondary'}
-                        className="w-full"
-                      >
-                        Start Free Workspace
-                      </Button>
-                    </Link>
-                  </CardContent>
-                </Card>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 8. FAQ */}
-        <section id="faq" className="border-t border-white/[0.06] py-20">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <div className="text-center">
-              <Badge variant="secondary" className="mb-3">FAQ</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">Frequently Asked Questions</h2>
+        {/* Section 5: PRICING — Deep Cobalt Watermark Matrix (like bottom-right VOXA panel) */}
+        <section id="pricing" className="py-20">
+          <div className="relative overflow-hidden rounded-[28px] border border-white/[0.1] bg-[linear-gradient(180deg,#163F96_0%,#0B1D47_46%,#060C19_100%)] p-6 sm:p-10 lg:p-12">
+            {/* Watermark Pixel Display Word */}
+            <div
+              aria-hidden="true"
+              className="font-pixel pointer-events-none select-none text-[3.4rem] leading-none font-bold tracking-wider text-white/[0.1] sm:text-[7rem] lg:text-[9.5rem]"
+            >
+              PRICING
             </div>
-            <div className="mt-10 space-y-3">
+
+            <div className="relative -mt-4 flex flex-col justify-between gap-4 sm:-mt-8 sm:flex-row sm:items-end">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                  Discover structured plans of DEVANS IQ
+                </h2>
+                <p className="mt-2 text-xs text-blue-100/75 sm:text-sm">
+                  Configurable plan entitlements enforced server-side. Final commercial pricing pending launch.
+                </p>
+              </div>
+
+              <div className="inline-flex self-start rounded-full border border-white/15 bg-black/25 p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPricingView('features')}
+                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+                    pricingView === 'features' ? 'bg-white text-[#050811]' : 'text-blue-100'
+                  }`}
+                >
+                  Entitlements
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPricingView('quotas')}
+                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+                    pricingView === 'quotas' ? 'bg-white text-[#050811]' : 'text-blue-100'
+                  }`}
+                >
+                  Included Controls
+                </button>
+              </div>
+            </div>
+
+            {/* Matrix Table */}
+            <div className="mt-8 overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-white/15 text-blue-100">
+                    <th className="py-4 pr-4 font-medium">Plan Structure</th>
+                    <th className="px-4 py-4 font-semibold">
+                      Free
+                      <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Configurable</div>
+                    </th>
+                    <th className="px-4 py-4 font-semibold">
+                      Starter
+                      <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Launch Pending</div>
+                    </th>
+                    <th className="rounded-t-xl bg-white/[0.1] px-4 py-4 font-semibold text-white">
+                      Pro
+                      <div className="mt-0.5 text-[11px] font-normal text-[#22D3EE]">Recommended</div>
+                    </th>
+                    <th className="px-4 py-4 font-semibold">
+                      Business
+                      <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Scale Ready</div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10 text-blue-50/90">
+                  {pricingView === 'features'
+                    ? pricingRows.map((row) => (
+                        <tr key={row.feature}>
+                          <td className="py-4 pr-4">
+                            <div className="font-medium text-white">{row.feature}</div>
+                            <div className="text-[11px] text-blue-200/70">{row.sub}</div>
+                          </td>
+                          <td className="px-4 py-4 text-xs text-blue-100/80">{row.free}</td>
+                          <td className="px-4 py-4 text-xs text-blue-100/80">{row.starter}</td>
+                          <td className="bg-white/[0.08] px-4 py-4 text-xs font-medium text-white">
+                            {row.pro}
+                          </td>
+                          <td className="px-4 py-4 text-xs text-blue-100/80">{row.business}</td>
+                        </tr>
+                      ))
+                    : [
+                        ['Groq Streaming & RAG Citations', true, true, true, true],
+                        ['Domain Allowlisting & Rate Limits', true, true, true, true],
+                        ['Team Member Invitations (RBAC)', true, true, true, true],
+                        ['Immutable Audit & Email Logs', false, true, true, true],
+                      ].map(([label, f, s, p, b]) => (
+                        <tr key={String(label)}>
+                          <td className="py-4 pr-4 font-medium text-white">{label}</td>
+                          {[f, s, p, b].map((val, colIdx) => (
+                            <td
+                              key={colIdx}
+                              className={`px-4 py-4 ${colIdx === 2 ? 'bg-white/[0.08]' : ''}`}
+                            >
+                              {val ? (
+                                <Check className="h-4 w-4 text-[#22D3EE]" />
+                              ) : (
+                                <span className="text-xs text-blue-200/50">—</span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
+              <span className="text-xs text-blue-200/75">
+                Start immediately on the Free workspace tier without card details.
+              </span>
+              <Link
+                to="/signup"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-transform hover:scale-[1.02]"
+              >
+                Create Free Workspace <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 6: Compact FAQ */}
+        <section id="faq" className="border-t border-white/[0.06] py-20">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="font-pixel text-center text-2xl font-bold text-[#7DAEFF] sm:text-4xl">
+              FAQ
+            </h2>
+            <p className="mt-2 text-center text-sm text-[#94A3B8]">
+              Security, architecture, and deployment answers
+            </p>
+            <div className="mt-8 space-y-3">
               {faqs.map((faq, idx) => {
                 const isOpen = openFaq === idx
                 const panelId = `faq-panel-${idx}`
                 return (
                   <div
                     key={faq.q}
-                    className="rounded-xl border border-white/[0.08] bg-[#111827]"
+                    className="rounded-2xl border border-white/[0.08] bg-[#0B101B]"
                   >
                     <button
                       type="button"
@@ -888,61 +833,29 @@ export function LandingPage() {
             </div>
           </div>
         </section>
-
-        {/* 9. Final CTA */}
-        <section className="border-t border-white/[0.06] py-20">
-          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-[#7C5CFC]/35 bg-gradient-to-b from-[#182235]/85 to-[#111827] p-8 sm:p-12">
-              <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#7C5CFC]/20 text-[#22D3EE]">
-                <Activity className="h-5 w-5" />
-              </div>
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Build Your First Grounded AI Chatbot
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm text-[#94A3B8]">
-                Create an isolated workspace, ingest your business knowledge, test live answers in
-                Studio, and deploy to your website in minutes.
-              </p>
-              <div className="mt-7 flex flex-wrap justify-center gap-3">
-                <Link to="/signup">
-                  <Button size="lg">
-                    Get Started Free <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                <Link to="/login">
-                  <Button size="lg" variant="secondary">
-                    Sign In
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
-      {/* 10. Multi-Column Footer */}
+      {/* Footer */}
       <footer className="border-t border-white/[0.08] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 md:grid-cols-4">
             <div className="md:col-span-2">
               <BrandLogo showTagline />
               <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#94A3B8]">
-                Multi-tenant AI chatbot creation, training, and deployment platform engineered for
-                businesses without exposing API keys.
+                Multi-tenant AI chatbot creation, training, and deployment platform built with
+                PostgreSQL RLS isolation and server-side inference.
               </p>
             </div>
-
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]">Product</div>
               <nav className="mt-3 flex flex-col space-y-2 text-xs text-[#94A3B8]" aria-label="Product footer links">
-                <a href="#capabilities" className="hover:text-[#F8FAFC]">Capabilities</a>
-                <a href="#use-cases" className="hover:text-[#F8FAFC]">Use Cases</a>
-                <a href="#pricing" className="hover:text-[#F8FAFC]">Plans</a>
-                <Link to="/login" className="hover:text-[#F8FAFC]">Log in</Link>
-                <Link to="/signup" className="hover:text-[#F8FAFC]">Create Workspace</Link>
+                <a href="#grounded" className="hover:text-[#F8FAFC]">Get Grounded</a>
+                <a href="#advanced-rag" className="hover:text-[#F8FAFC]">Advanced RAG</a>
+                <a href="#studio" className="hover:text-[#F8FAFC]">Studio</a>
+                <a href="#pricing" className="hover:text-[#F8FAFC]">Pricing</a>
+                <Link to="/login" className="hover:text-[#F8FAFC]">Launch App</Link>
               </nav>
             </div>
-
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]">Legal (Draft)</div>
               <nav className="mt-3 flex flex-col space-y-2 text-xs text-[#94A3B8]" aria-label="Legal footer links">
