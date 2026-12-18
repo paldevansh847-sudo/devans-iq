@@ -1,0 +1,65 @@
+name: Supabase Migrations & Edge Functions Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+  workflow_dispatch:
+
+jobs:
+  deploy-supabase:
+    name: Deploy Supabase Changes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        id: check_secrets
+        env:
+          HAS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
+          HAS_PROJECT: ${{ secrets.SUPABASE_PROJECT_REF != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ] && [ "$HAS_PROJECT" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Supabase auto-deploy: add SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF in GitHub Repository Secrets to enable."
+          fi
+
+      - name: Setup Supabase CLI
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link Supabase project
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Push database migrations (when DB password is set)
+        if: steps.check_secrets.outputs.configured == 'true' && secrets.SUPABASE_DB_PASSWORD != ''
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase db push --yes
+
+      - name: Deploy Edge Functions
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy widget-config --no-verify-jwt --yes
+          supabase functions deploy widget-chat --no-verify-jwt --yes
+          supabase functions deploy ingest-worker --no-verify-jwt --yes
+          supabase functions deploy studio-chat --yes
+          supabase functions deploy knowledge-ingest --yes
+          supabase functions deploy knowledge-retrieve --yes
+          supabase functions deploy knowledge-retry --yes
+          supabase functions deploy send-notification --yes

@@ -1,0 +1,42 @@
+name: CI Build & Security Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Lint, TypeScript Check, Build & Secret Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Run TypeScript check and Vite production build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
+        run: npm run build
+
+      - name: Scan built frontend bundle for accidental secret leakage
+        run: |
+          if grep -rnE "GROQ_API_KEY|RESEND_API_KEY|SUPABASE_SERVICE_ROLE_KEY|service_role|gsk_" dist/assets/ dist/widget.js; then
+            echo "ERROR: Potential secret found in compiled frontend assets!"
+            exit 1
+          fi
+          echo "Bundle secret scan passed (0 matches)."
