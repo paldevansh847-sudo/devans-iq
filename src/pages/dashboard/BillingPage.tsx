@@ -170,14 +170,23 @@ export function BillingPage() {
     : []
 
   const nearLimit = meters.some((m) => m.limit > 0 && m.used / m.limit >= 0.8)
+  const hasActivePaidPlan = Boolean(
+    effectivePlan &&
+      effectivePlan.tier !== 'free' &&
+      subscription &&
+      (subscription.status === 'active' || subscription.status === 'trialing'),
+  )
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Plans & Billing Architecture</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {hasActivePaidPlan ? 'Subscription & Usage' : 'Plans & Billing Architecture'}
+        </h1>
         <p className="text-sm text-[#94A3B8]">
-          Configurable workspace entitlements, usage quotas, and subscription history. Payment
-          gateway checkout is scheduled for a later authorization.
+          {hasActivePaidPlan
+            ? 'Active workspace subscription, real-time monthly quotas, and billing history.'
+            : 'Configurable workspace entitlements, usage quotas, and subscription history. Payment gateway checkout is scheduled for a later authorization.'}
         </p>
       </div>
 
@@ -260,7 +269,8 @@ export function BillingPage() {
         </CardContent>
       </Card>
 
-      {/* Configurable Plans */}
+      {/* Configurable Plans (hidden once a paid plan is active) */}
+      {!loading && !hasActivePaidPlan && (
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -373,6 +383,7 @@ export function BillingPage() {
           })}
         </div>
       </div>
+      )}
 
       {/* History & Invoices (Owner / Admin) */}
       {isAdminOrOwner && (
