@@ -12,6 +12,9 @@ export interface PlanDefinition {
   tier: PlanTier
   name: string
   description: string
+  currency: string
+  price_monthly_paise: number
+  price_annual_paise: number
   max_chatbots: number
   monthly_messages: number
   monthly_tokens: number

@@ -381,6 +381,21 @@ export function StudioAppearanceTab({
             />
             Show suggested questions in chat widget
           </label>
+
+          <label className="flex items-start gap-2.5 pt-1 text-sm text-[#F8FAFC] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={appearance.showBranding !== false}
+              onChange={(e) => update('showBranding', e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-white/20 accent-[#7C5CFC]"
+            />
+            <span>
+              Show &ldquo;Powered by DEVANS IQ&rdquo; widget badge
+              <span className="block text-xs text-[#94A3B8]">
+                Removing branding requires a Pro or Business plan (enforced server-side on the public widget).
+              </span>
+            </span>
+          </label>
         </CardContent>
       </Card>
     </div>

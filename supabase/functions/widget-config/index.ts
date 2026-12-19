@@ -12,6 +12,7 @@ interface PublishedBundle {
   chatbot_id?: string
   workspace_id?: string
   public_id?: string
+  custom_branding?: boolean
   published_config?: {
     appearance?: Record<string, unknown>
     suggestedQuestions?: Array<{ id: string; question: string; sort_order: number }>
@@ -120,11 +121,18 @@ Deno.serve(async (req) => {
     return widgetJsonResponse({ ok: true }, 200, originHeader)
   }
 
+  const customBranding = Boolean(bundle.custom_branding)
+  const rawAppearance = bundle.published_config.appearance ?? {}
+  const appearance = customBranding
+    ? rawAppearance
+    : { ...rawAppearance, showBranding: true }
+
   // Return strictly safe public appearance & suggested questions ONLY
   return widgetJsonResponse(
     {
       publicId: bundle.public_id,
-      appearance: bundle.published_config.appearance ?? {},
+      customBranding,
+      appearance,
       suggestedQuestions: bundle.published_config.suggestedQuestions ?? [],
     },
     200,

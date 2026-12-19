@@ -63,6 +63,8 @@
 
   function initWidget(config) {
     var a = config.appearance || {};
+    var customBrandingAllowed = config.customBranding === true;
+    var showBranding = !customBrandingAllowed || a.showBranding !== false;
     var suggested = Array.isArray(config.suggestedQuestions) ? config.suggestedQuestions : [];
 
     var primary = safeColor(a.primaryColor, '#7C5CFC');
@@ -186,7 +188,9 @@
       '        <div class="title">' +
       escapeHtml(a.headerTitle || 'AI Assistant') +
       '</div>' +
-      '        <div class="sub">Powered by DEVANS IQ</div>' +
+      '        <div class="sub">' +
+      (showBranding ? 'Powered by DEVANS IQ' : 'Online') +
+      '</div>' +
       '      </div>' +
       '    </div>' +
       '    <button type="button" class="close-btn" aria-label="Close chat">&times;</button>' +

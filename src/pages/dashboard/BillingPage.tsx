@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/hooks/useAuth'
+import { formatInrFromPaise, formatStorageAllowance, formatTokenAllowance } from '@/lib/pricing'
 import { supabase } from '@/lib/supabase'
 import type {
   InvoiceRecord,
@@ -31,6 +32,7 @@ export function BillingPage() {
     storageMb: 0,
   })
   const [loading, setLoading] = useState(true)
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly')
   const [busyTier, setBusyTier] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -127,7 +129,7 @@ export function BillingPage() {
     const { error } = await supabase.rpc('request_workspace_plan_change', {
       p_workspace_id: workspaceId,
       p_new_tier: tier,
-      p_billing_cycle: 'monthly',
+      p_billing_cycle: billingCycle,
     })
 
     setBusyTier(null)
@@ -141,7 +143,7 @@ export function BillingPage() {
       text:
         tier === 'free'
           ? 'Workspace switched to the Free plan. All existing data has been preserved.'
-          : `Upgrade request for "${tier}" recorded (draft invoice created, pending payment gateway integration).`,
+          : `Upgrade request for "${tier}" (${billingCycle}) recorded with server-verified INR pricing (draft invoice created, pending payment gateway integration).`,
     })
     await loadBillingData()
   }
@@ -253,12 +255,43 @@ export function BillingPage() {
 
       {/* Configurable Plans */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-          <Layers className="h-4 w-4 text-[#22D3EE]" /> Available Plan Tiers
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Layers className="h-4 w-4 text-[#22D3EE]" /> Available Plan Tiers
+          </h2>
+          <div className="inline-flex items-center rounded-lg border border-white/10 bg-[#080D18] p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setBillingCycle('monthly')}
+              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+                billingCycle === 'monthly'
+                  ? 'bg-[#7C5CFC] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('annual')}
+              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+                billingCycle === 'annual'
+                  ? 'bg-[#7C5CFC] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+              }`}
+            >
+              Annual <span className="text-[10px] text-[#22D3EE]">(2 mo free)</span>
+            </button>
+          </div>
+        </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => {
             const isCurrent = effectivePlan?.tier === p.tier
+            const pricePaise =
+              billingCycle === 'annual'
+                ? (p.price_annual_paise ?? 0)
+                : (p.price_monthly_paise ?? 0)
+            const formattedPrice = formatInrFromPaise(pricePaise, p.currency || 'INR')
             return (
               <Card key={p.tier} className={isCurrent ? 'border-[#7C5CFC]' : ''}>
                 <CardHeader>
@@ -269,8 +302,22 @@ export function BillingPage() {
                   <CardDescription>{p.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="text-xs font-medium text-[#22D3EE]">
-                    {p.tier === 'free' ? 'Free Evaluation Tier' : 'Pricing Pending Approval'}
+                  <div>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-bold text-[#F8FAFC]">{formattedPrice}</span>
+                      <span className="text-xs text-[#94A3B8]">
+                        {p.tier === 'free'
+                          ? 'forever'
+                          : billingCycle === 'annual'
+                            ? '/ year'
+                            : '/ month'}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] font-medium text-[#22D3EE]">
+                      {p.tier === 'free'
+                        ? '1 Free owned workspace per account'
+                        : 'Server-verified INR pricing (no live card billing)'}
+                    </div>
                   </div>
                   <ul className="space-y-1.5 text-xs text-[#94A3B8]">
                     <li className="flex items-center gap-2">
@@ -282,7 +329,11 @@ export function BillingPage() {
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-3.5 w-3.5 text-[#7C5CFC]" />{' '}
-                      {p.max_knowledge_storage_mb} MB knowledge storage
+                      {formatTokenAllowance(p.monthly_tokens)} tokens/mo
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-[#7C5CFC]" />{' '}
+                      {formatStorageAllowance(p.max_knowledge_storage_mb)} knowledge storage
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="h-3.5 w-3.5 text-[#7C5CFC]" /> Up to {p.max_members} team
@@ -291,6 +342,7 @@ export function BillingPage() {
                     <li className="flex items-center gap-2">
                       <Check className="h-3.5 w-3.5 text-[#7C5CFC]" />{' '}
                       {p.allowed_models.length} AI model(s)
+                      {p.features?.customBranding ? ' + Custom branding' : ''}
                     </li>
                   </ul>
                   {isOwner && !isCurrent && (
@@ -363,7 +415,7 @@ export function BillingPage() {
                   >
                     <div>
                       <div className="font-mono font-medium text-[#F8FAFC]">
-                        {inv.invoice_number}
+                        {inv.invoice_number} • {formatInrFromPaise(inv.amount_cents, inv.currency)}
                       </div>
                       <div className="text-[#94A3B8]">
                         {inv.plan_tier} ({inv.billing_cycle}) •{' '}

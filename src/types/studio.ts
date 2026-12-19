@@ -37,6 +37,7 @@ export interface ChatbotAppearanceConfig {
   avatarId: PresetAvatarId
   customAvatarUrl: string | null
   showSuggestedQuestions: boolean
+  showBranding?: boolean
   widgetSize: WidgetSize
   borderRadius: BorderRadiusStyle
 }

@@ -30,7 +30,14 @@ import {
   X,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
+import {
+  fetchPublicPlanDefinitions,
+  formatInrFromPaise,
+  formatStorageAllowance,
+  formatTokenAllowance,
+} from '@/lib/pricing'
 import { usePageMeta } from '@/lib/seo'
+import type { PlanDefinition } from '@/types/business'
 
 const mobileSuggestions = [
   {
@@ -77,41 +84,6 @@ const advancedCards = [
     prompt: 'Answer a multilingual FAQ using custom chatbot tone and fallback rules',
     reply: 'Follows Studio Behaviour settings (tone, length, language) and gracefully uses your configured fallback when retrieval finds no match.',
     cite: 'studio-behaviour.md • Chunk #3',
-  },
-]
-
-const pricingRows = [
-  {
-    feature: 'AI Chatbots & Studio',
-    sub: 'Independent config, persona & Shadow DOM widget',
-    free: 'Starter Cap',
-    starter: 'Expanded Cap',
-    pro: 'Multi-Brand',
-    business: 'Scale Cap',
-  },
-  {
-    feature: 'Knowledge Sources',
-    sub: 'URLs, PDF, DOCX, TXT, MD, CSV & Q&A pairs',
-    free: 'Base Storage',
-    starter: 'Growth Storage',
-    pro: 'High Storage',
-    business: 'Max Storage',
-  },
-  {
-    feature: 'Monthly Quotas',
-    sub: 'Atomic message & token reservations',
-    free: 'Trial Allowance',
-    starter: 'Standard Quota',
-    pro: 'High Throughput',
-    business: 'Enterprise Cap',
-  },
-  {
-    feature: 'Workspace Governance',
-    sub: 'RBAC team invites & immutable audit logs',
-    free: 'Core Workspace',
-    starter: 'Team Roles',
-    pro: 'Full Audit Trail',
-    business: 'Priority Ready',
   },
 ]
 
@@ -184,10 +156,46 @@ export function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileChipIdx, setMobileChipIdx] = useState(0)
   const [activePromptIdx, setActivePromptIdx] = useState(0)
-  const [pricingView, setPricingView] = useState<'features' | 'quotas'>('features')
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly')
+  const [plans, setPlans] = useState<PlanDefinition[]>([])
+  const [plansLoading, setPlansLoading] = useState(true)
+  const [plansError, setPlansError] = useState<string | null>(null)
   const [studioView, setStudioView] = useState<'preview' | 'snippet'>('preview')
   const [copied, setCopied] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+
+  const loadPublicPlans = () => {
+    setPlansLoading(true)
+    setPlansError(null)
+    fetchPublicPlanDefinitions()
+      .then((rows) => {
+        setPlans(rows)
+        setPlansLoading(false)
+      })
+      .catch((err: unknown) => {
+        setPlansError(err instanceof Error ? err.message : 'Unable to load plans')
+        setPlansLoading(false)
+      })
+  }
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve()
+      .then(() => fetchPublicPlanDefinitions())
+      .then((rows) => {
+        if (!active) return
+        setPlans(rows)
+        setPlansLoading(false)
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        setPlansError(err instanceof Error ? err.message : 'Unable to load plans')
+        setPlansLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Hero mouse parallax (zero React re-renders)
   const mouseX = useMotionValue(0)
@@ -1022,7 +1030,7 @@ export function LandingPage() {
             <div className="relative -mt-3 flex flex-col justify-between gap-4 sm:-mt-8 sm:flex-row sm:items-end">
               <div>
                 <h2 className="text-xl font-bold tracking-tight text-white sm:text-4xl">
-                  <AssembleWords text="Discover structured plans of DEVANS IQ" delayBase={0.08} />
+                  <AssembleWords text="Simple INR plans verified server-side" delayBase={0.08} />
                 </h2>
                 <motion.p
                   initial={{ opacity: 0, y: 10 }}
@@ -1031,163 +1039,278 @@ export function LandingPage() {
                   transition={{ duration: 0.45, delay: 0.16 }}
                   className="mt-2 text-xs text-blue-100/75 sm:text-sm"
                 >
-                  Configurable plan entitlements enforced server-side. Final commercial pricing pending launch.
+                  All plan prices and monthly allowances load directly from PostgreSQL and are enforced server-side.
                 </motion.p>
               </div>
 
               <div className="inline-flex self-start rounded-full border border-white/15 bg-black/25 p-1 text-xs">
                 <button
                   type="button"
-                  onClick={() => setPricingView('features')}
+                  onClick={() => setBillingCycle('monthly')}
                   className={`rounded-full px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
-                    pricingView === 'features' ? 'bg-white text-[#050811]' : 'text-blue-100'
+                    billingCycle === 'monthly' ? 'bg-white text-[#050811]' : 'text-blue-100'
                   }`}
                 >
-                  Entitlements
+                  Monthly
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPricingView('quotas')}
+                  onClick={() => setBillingCycle('annual')}
                   className={`rounded-full px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
-                    pricingView === 'quotas' ? 'bg-white text-[#050811]' : 'text-blue-100'
+                    billingCycle === 'annual' ? 'bg-white text-[#050811]' : 'text-blue-100'
                   }`}
                 >
-                  Included Controls
+                  Annual (2 months free)
                 </button>
               </div>
             </div>
 
-            {/* Mobile Card Layout (< md) — Zero Horizontal Scroll */}
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 md:hidden">
-              {(
-                [
-                  { key: 'free', name: 'Free', tag: 'Configurable', highlight: false },
-                  { key: 'starter', name: 'Starter', tag: 'Launch Pending', highlight: false },
-                  { key: 'pro', name: 'Pro', tag: 'Recommended', highlight: true },
-                  { key: 'business', name: 'Business', tag: 'Scale Ready', highlight: false },
-                ] as const
-              ).map((tier, colIdx) => (
-                <div
-                  key={tier.name}
-                  className={`relative overflow-hidden rounded-2xl border p-4 ${
-                    tier.highlight
-                      ? 'border-[#22D3EE]/50 bg-white/[0.12] shadow-[0_0_24px_rgba(34,211,238,0.12)]'
-                      : 'border-white/15 bg-black/25'
-                  }`}
+            {plansLoading ? (
+              <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-56 animate-pulse rounded-2xl border border-white/10 bg-black/25 p-4"
+                  />
+                ))}
+              </div>
+            ) : plansError || plans.length === 0 ? (
+              <div className="mt-8 rounded-2xl border border-white/15 bg-black/30 p-6 text-center text-xs text-blue-100/80 sm:text-sm">
+                <p>
+                  {plansError
+                    ? 'Live pricing catalog is currently unavailable from the database.'
+                    : 'No active pricing plans found.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={loadPublicPlans}
+                  className="mt-3 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium text-white hover:bg-white/15 cursor-pointer"
                 >
-                  {tier.highlight && (
-                    <span
-                      aria-hidden="true"
-                      className="pro-shimmer-ring pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                    />
-                  )}
-                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-                    <span className="text-sm font-semibold text-white">{tier.name}</span>
-                    <span
-                      className={`text-[11px] font-medium ${
-                        tier.highlight ? 'text-[#22D3EE]' : 'text-blue-200/75'
-                      }`}
-                    >
-                      {tier.tag}
-                    </span>
-                  </div>
-                  <div className="mt-3 space-y-2 text-xs">
-                    {pricingView === 'features'
-                      ? pricingRows.map((row) => (
-                          <div key={row.feature} className="flex items-center justify-between gap-2">
-                            <span className="text-blue-100/75">{row.feature}</span>
-                            <span className="font-medium text-white">{row[tier.key]}</span>
+                  Retry loading plans
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Card Layout (< md) — Zero Horizontal Scroll */}
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 md:hidden">
+                  {plans.map((plan) => {
+                    const isPro = plan.tier === 'pro'
+                    const pricePaise =
+                      billingCycle === 'annual'
+                        ? (plan.price_annual_paise ?? 0)
+                        : (plan.price_monthly_paise ?? 0)
+                    return (
+                      <div
+                        key={plan.tier}
+                        className={`relative overflow-hidden rounded-2xl border p-4 ${
+                          isPro
+                            ? 'border-[#22D3EE]/50 bg-white/[0.12] shadow-[0_0_24px_rgba(34,211,238,0.12)]'
+                            : 'border-white/15 bg-black/25'
+                        }`}
+                      >
+                        {isPro && (
+                          <span
+                            aria-hidden="true"
+                            className="pro-shimmer-ring pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                          />
+                        )}
+                        <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+                          <div>
+                            <div className="text-sm font-semibold text-white">{plan.name}</div>
+                            <div className="mt-1 flex items-baseline gap-1">
+                              <span className="text-xl font-bold text-white">
+                                {formatInrFromPaise(pricePaise, plan.currency || 'INR')}
+                              </span>
+                              <span className="text-[11px] text-blue-200/75">
+                                {plan.tier === 'free'
+                                  ? 'forever'
+                                  : billingCycle === 'annual'
+                                    ? '/ year'
+                                    : '/ month'}
+                              </span>
+                            </div>
                           </div>
-                        ))
-                      : [
-                          ['Groq Streaming & RAG', true, true, true, true],
-                          ['Domain Allowlists & Limits', true, true, true, true],
-                          ['Team RBAC Invites', true, true, true, true],
-                          ['Audit & Email Logs', false, true, true, true],
-                        ].map((row) => (
-                          <div key={String(row[0])} className="flex items-center justify-between gap-2">
-                            <span className="text-blue-100/75">{row[0]}</span>
-                            {row[colIdx + 1] ? (
+                          {isPro && (
+                            <span className="rounded-full bg-[#22D3EE]/15 px-2.5 py-0.5 text-[10px] font-medium text-[#22D3EE]">
+                              Recommended
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-3 space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">Chatbots</span>
+                            <span className="font-medium text-white">{plan.max_chatbots}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">Messages / mo</span>
+                            <span className="font-medium text-white">
+                              {plan.monthly_messages.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">Tokens / mo</span>
+                            <span className="font-medium text-white">
+                              {formatTokenAllowance(plan.monthly_tokens)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">Knowledge storage</span>
+                            <span className="font-medium text-white">
+                              {formatStorageAllowance(plan.max_knowledge_storage_mb)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">Team members</span>
+                            <span className="font-medium text-white">{plan.max_members}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-blue-100/75">Custom branding</span>
+                            {plan.features?.customBranding ? (
                               <Check className="h-3.5 w-3.5 text-[#22D3EE]" />
                             ) : (
                               <span className="text-blue-200/45">—</span>
                             )}
                           </div>
-                        ))}
-                  </div>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-              ))}
-            </div>
 
-            {/* Matrix Table (>= md) */}
-            <div className="mt-8 hidden overflow-x-auto md:block">
-              <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-white/15 text-blue-100">
-                    <th className="py-4 pr-4 font-medium">Plan Structure</th>
-                    <th className="px-4 py-4 font-semibold">
-                      Free
-                      <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Configurable</div>
-                    </th>
-                    <th className="px-4 py-4 font-semibold">
-                      Starter
-                      <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Launch Pending</div>
-                    </th>
-                    <th className="relative overflow-hidden rounded-t-xl border-x border-t border-[#22D3EE]/45 bg-white/[0.1] px-4 py-4 font-semibold text-white">
-                      <span
-                        aria-hidden="true"
-                        className="pro-shimmer-ring pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-                      />
-                      Pro
-                      <div className="mt-0.5 text-[11px] font-normal text-[#22D3EE]">Recommended</div>
-                    </th>
-                    <th className="px-4 py-4 font-semibold">
-                      Business
-                      <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Scale Ready</div>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10 text-blue-50/90">
-                  {pricingView === 'features'
-                    ? pricingRows.map((row) => (
-                        <tr key={row.feature}>
-                          <td className="py-4 pr-4">
-                            <div className="font-medium text-white">{row.feature}</div>
+                {/* Matrix Table (>= md) */}
+                <div className="mt-8 hidden overflow-x-auto md:block">
+                  <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-white/15 text-blue-100">
+                        <th className="py-4 pr-4 font-medium align-bottom">Plan Structure</th>
+                        {plans.map((plan) => {
+                          const isPro = plan.tier === 'pro'
+                          const pricePaise =
+                            billingCycle === 'annual'
+                              ? (plan.price_annual_paise ?? 0)
+                              : (plan.price_monthly_paise ?? 0)
+                          return (
+                            <th
+                              key={plan.tier}
+                              className={
+                                isPro
+                                  ? 'relative overflow-hidden rounded-t-xl border-x border-t border-[#22D3EE]/45 bg-white/[0.1] px-4 py-4 font-semibold text-white'
+                                  : 'px-4 py-4 font-semibold'
+                              }
+                            >
+                              {isPro && (
+                                <span
+                                  aria-hidden="true"
+                                  className="pro-shimmer-ring pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+                                />
+                              )}
+                              <div className="flex items-center justify-between gap-2">
+                                <span>{plan.name}</span>
+                                {isPro && (
+                                  <span className="text-[10px] font-medium text-[#22D3EE]">
+                                    Recommended
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-1.5 flex items-baseline gap-1">
+                                <span className="text-xl font-bold text-white">
+                                  {formatInrFromPaise(pricePaise, plan.currency || 'INR')}
+                                </span>
+                                <span className="text-[11px] font-normal text-blue-200/75">
+                                  {plan.tier === 'free'
+                                    ? 'forever'
+                                    : billingCycle === 'annual'
+                                      ? '/yr'
+                                      : '/mo'}
+                                </span>
+                              </div>
+                            </th>
+                          )
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10 text-blue-50/90">
+                      {[
+                        {
+                          label: 'AI Chatbots & Studio',
+                          sub: 'Independent config, persona & Shadow DOM widget',
+                          render: (p: PlanDefinition) => `${p.max_chatbots} chatbots`,
+                        },
+                        {
+                          label: 'Monthly Messages',
+                          sub: 'Atomic server-side reservation & enforcement',
+                          render: (p: PlanDefinition) =>
+                            `${p.monthly_messages.toLocaleString('en-IN')} / mo`,
+                        },
+                        {
+                          label: 'Monthly AI Tokens',
+                          sub: 'Groq streaming token allowance per workspace',
+                          render: (p: PlanDefinition) =>
+                            `${formatTokenAllowance(p.monthly_tokens)} / mo`,
+                        },
+                        {
+                          label: 'Knowledge Storage',
+                          sub: 'URLs, PDF, DOCX, TXT, MD, CSV & Q&A pairs',
+                          render: (p: PlanDefinition) =>
+                            formatStorageAllowance(p.max_knowledge_storage_mb),
+                        },
+                        {
+                          label: 'Team Members (RBAC)',
+                          sub: 'Owner, Admin & Member workspace seats',
+                          render: (p: PlanDefinition) => `Up to ${p.max_members} seats`,
+                        },
+                        {
+                          label: 'Groq AI Models',
+                          sub: 'Configurable server-validated chat models',
+                          render: (p: PlanDefinition) => `${p.allowed_models.length} model(s)`,
+                        },
+                        {
+                          label: 'Custom Widget Branding',
+                          sub: 'Hide DEVANS IQ footer & badge server-side',
+                          render: (p: PlanDefinition) => Boolean(p.features?.customBranding),
+                        },
+                        {
+                          label: 'Priority Support',
+                          sub: 'Dedicated onboarding & priority response',
+                          render: (p: PlanDefinition) => Boolean(p.features?.prioritySupport),
+                        },
+                      ].map((row) => (
+                        <tr key={row.label}>
+                          <td className="py-3.5 pr-4">
+                            <div className="font-medium text-white">{row.label}</div>
                             <div className="text-[11px] text-blue-200/70">{row.sub}</div>
                           </td>
-                          <td className="px-4 py-4 text-xs text-blue-100/80">{row.free}</td>
-                          <td className="px-4 py-4 text-xs text-blue-100/80">{row.starter}</td>
-                          <td className="border-x border-[#22D3EE]/35 bg-white/[0.08] px-4 py-4 text-xs font-medium text-white">
-                            {row.pro}
-                          </td>
-                          <td className="px-4 py-4 text-xs text-blue-100/80">{row.business}</td>
-                        </tr>
-                      ))
-                    : [
-                        ['Groq Streaming & RAG Citations', true, true, true, true],
-                        ['Domain Allowlisting & Rate Limits', true, true, true, true],
-                        ['Team Member Invitations (RBAC)', true, true, true, true],
-                        ['Immutable Audit & Email Logs', false, true, true, true],
-                      ].map(([label, f, s, p, b]) => (
-                        <tr key={String(label)}>
-                          <td className="py-4 pr-4 font-medium text-white">{label}</td>
-                          {[f, s, p, b].map((val, colIdx) => (
-                            <td
-                              key={colIdx}
-                              className={`px-4 py-4 ${colIdx === 2 ? 'border-x border-[#22D3EE]/35 bg-white/[0.08]' : ''}`}
-                            >
-                              {val ? (
-                                <Check className="h-4 w-4 text-[#22D3EE]" />
-                              ) : (
-                                <span className="text-xs text-blue-200/50">—</span>
-                              )}
-                            </td>
-                          ))}
+                          {plans.map((plan) => {
+                            const val = row.render(plan)
+                            const isPro = plan.tier === 'pro'
+                            return (
+                              <td
+                                key={plan.tier}
+                                className={`px-4 py-3.5 text-xs ${
+                                  isPro
+                                    ? 'border-x border-[#22D3EE]/35 bg-white/[0.08] font-medium text-white'
+                                    : 'text-blue-100/85'
+                                }`}
+                              >
+                                {typeof val === 'boolean' ? (
+                                  val ? (
+                                    <Check className="h-4 w-4 text-[#22D3EE]" />
+                                  ) : (
+                                    <span className="text-blue-200/45">—</span>
+                                  )
+                                ) : (
+                                  val
+                                )}
+                              </td>
+                            )
+                          })}
                         </tr>
                       ))}
-                </tbody>
-              </table>
-            </div>
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
               <span className="text-xs text-blue-200/75">
