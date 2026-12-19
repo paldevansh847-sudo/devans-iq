@@ -12,5 +12,4 @@ Disallow: /reset-password
 Disallow: /forgot-password
 Disallow: /widget-test.html
 
-# Update YOUR-DEVANS-IQ-DOMAIN with your production domain before launch:
-Sitemap: https://YOUR-DEVANS-IQ-DOMAIN/sitemap.xml
+Sitemap: https://devans-iq.netlify.app/sitemap.xml
