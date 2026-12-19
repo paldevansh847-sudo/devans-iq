@@ -147,6 +147,31 @@ const EMBED_SNIPPET = `<script
 const HERO_CHARS = 'DEVANS IQ'.split('')
 const CURRENT_YEAR = new Date().getFullYear()
 
+function AssembleWords({ text, delayBase = 0 }: { text: string; delayBase?: number }) {
+  const words = text.split(' ')
+  return (
+    <>
+      {words.map((word, idx) => (
+        <motion.span
+          key={`${word}-${idx}`}
+          className="inline-block"
+          initial={{ opacity: 0, y: 14, scale: 0.96 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{
+            duration: 0.42,
+            delay: delayBase + idx * 0.045,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+        >
+          {word}
+          {idx < words.length - 1 ? '\u00A0' : ''}
+        </motion.span>
+      ))}
+    </>
+  )
+}
+
 export function LandingPage() {
   usePageMeta({
     title: 'DEVANS IQ — Intelligence Behind Every Conversation',
@@ -237,6 +262,14 @@ export function LandingPage() {
       ? chatState.count
       : 0
 
+  // Global scroll progress indicator
+  const { scrollYProgress: pageScrollProgress } = useScroll()
+  const scrollBarScaleX = useSpring(pageScrollProgress, {
+    stiffness: 260,
+    damping: 30,
+    restDelta: 0.001,
+  })
+
   // Studio Desktop Window Scroll Perspective Flatten (6deg -> 0deg)
   const studioWindowRef = useRef<HTMLDivElement>(null)
   const { scrollYProgress: studioProgress } = useScroll({
@@ -267,6 +300,12 @@ export function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#04060B] text-[#F8FAFC] selection:bg-[#22D3EE]/30">
+      {/* Top Scroll Progress Bar */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: prefersReducedMotion ? 0 : scrollBarScaleX }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-gradient-to-r from-[#7C5CFC] via-[#22D3EE] to-[#7C5CFC] shadow-[0_0_12px_rgba(34,211,238,0.55)]"
+      />
       {/* Top Centered Pill / Minimal Header + Framed Hero (fits cleanly inside 1st viewport screen) */}
       <div className="mx-auto max-w-7xl px-3 pt-2.5 pb-2 sm:px-6 sm:pt-4 lg:px-8">
         <div
@@ -535,70 +574,127 @@ export function LandingPage() {
           </motion.div>
 
           {/* Right on desktop, first on mobile/tablet: Pixel Heading + Copy + White Pill CTA */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.55, ease: 'easeOut' }}
-            className="order-1 space-y-5 lg:order-2 lg:col-span-6"
-          >
+          <div className="order-1 space-y-5 lg:order-2 lg:col-span-6">
             <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
-              GET
+              <motion.span
+                className="inline-block"
+                initial={{ opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                GET
+              </motion.span>
               <br />
-              GROUNDED
+              <motion.span
+                className="inline-block"
+                initial={{ opacity: 0, x: 16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              >
+                GROUNDED
+              </motion.span>
             </h2>
             <h3 className="text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
-              DEVANS IQ — Everything your team needs for customer AI
+              <AssembleWords text="DEVANS IQ — Everything your team needs for customer AI" delayBase={0.12} />
             </h3>
-            <p className="max-w-lg text-sm leading-relaxed text-[#94A3B8] sm:text-base">
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: 0.18 }}
+              className="max-w-lg text-sm leading-relaxed text-[#94A3B8] sm:text-base"
+            >
               Ingest website URLs, PDFs, DOCX, TXT, Markdown, CSV files, and Q&amp;A pairs into an
               isolated vector knowledge base. Every chatbot streams grounded answers with real
               citations and follows strict fallback rules when information isn&apos;t present.
-            </p>
+            </motion.p>
             <div className="flex flex-wrap gap-2 pt-1 text-xs text-[#CBD5E1]">
               {['Website Crawling (SSRF Safe)', 'PDF & DOCX', 'Q&A Pairs', 'Zero CSS Leakage'].map(
-                (tag) => (
-                  <span key={tag} className="rounded-full border border-white/10 bg-[#111827] px-3 py-1">
+                (tag, idx) => (
+                  <motion.span
+                    key={tag}
+                    initial={{ opacity: 0, y: 10, scale: 0.94 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.35, delay: 0.2 + idx * 0.06 }}
+                    className="rounded-full border border-white/10 bg-[#111827] px-3 py-1"
+                  >
                     {tag}
-                  </span>
+                  </motion.span>
                 ),
               )}
             </div>
-            <div className="pt-2">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.32 }}
+              className="pt-2"
+            >
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-transform hover:scale-[1.02] sm:text-sm"
+                className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] sm:text-sm"
               >
-                Create Workspace <ArrowUpRight className="h-4 w-4" />
+                Create Workspace <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </section>
 
         {/* Section 3: ADVANCED RAG — Left Copy + Right 2x2 Frosted Cobalt Cards */}
         <section id="advanced-rag" className="grid items-center gap-10 border-t border-white/[0.06] py-14 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
           <div className="space-y-5 lg:col-span-5">
             <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
-              ADVANCED
+              <motion.span
+                className="inline-block"
+                initial={{ opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                ADVANCED
+              </motion.span>
               <br />
-              RAG
+              <motion.span
+                className="inline-block"
+                initial={{ opacity: 0, x: 16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              >
+                RAG
+              </motion.span>
             </h2>
             <h3 className="text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
-              Create, train &amp; deploy with DEVANS IQ
+              <AssembleWords text="Create, train & deploy with DEVANS IQ" delayBase={0.1} />
             </h3>
-            <p className="text-sm leading-relaxed text-[#94A3B8] sm:text-base">
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: 0.18 }}
+              className="text-sm leading-relaxed text-[#94A3B8] sm:text-base"
+            >
               From instant policy lookups to multi-tenant support orchestration, DEVANS IQ pairs fast
               Groq streaming with PostgreSQL Row Level Security and atomic monthly quotas. Click any
               card to preview how grounded citations work.
-            </p>
-            <div className="pt-2">
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.26 }}
+              className="pt-2"
+            >
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-transform hover:scale-[1.02] sm:text-sm"
+                className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] sm:text-sm"
               >
-                Start Building <ArrowUpRight className="h-4 w-4" />
+                Start Building <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
-            </div>
+            </motion.div>
           </div>
 
           <div className="lg:col-span-7">
@@ -675,33 +771,71 @@ export function LandingPage() {
         >
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl lg:text-4xl">
-              New business horizons with Multi-Tenant Studio
+              <AssembleWords text="New business horizons with Multi-Tenant Studio" />
             </h2>
-            <p className="mt-2.5 text-xs leading-relaxed text-[#94A3B8] sm:text-sm">
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: 0.16 }}
+              className="mt-2.5 text-xs leading-relaxed text-[#94A3B8] sm:text-sm"
+            >
               Configure chatbot behaviour, appearance, domain allowlists, analytics, and audit logs in
               one lightweight workspace control plane.
-            </p>
+            </motion.p>
           </div>
 
           <div ref={studioWindowRef} className="relative mx-auto mt-6 w-full max-w-5xl sm:mt-8 lg:mt-10 lg:px-6 xl:px-0">
-            {/* 4 Tilted Visual Corner Cards on Large Screens (gentle scale-up on hover) */}
+            {/* 4 Tilted Visual Corner Cards assembling inward into place on scroll + scale-up on hover */}
             <div className="pointer-events-none hidden lg:block">
-              <div className="pointer-events-auto absolute -top-6 -left-2 z-20 w-32 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-top-7 xl:-left-8 xl:w-40">
-                <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-20 w-full object-cover xl:h-24" />
-                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Vector Knowledge</div>
-              </div>
-              <div className="pointer-events-auto absolute -top-6 -right-2 z-20 w-32 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-top-7 xl:-right-8 xl:w-40">
-                <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-20 w-full object-cover xl:h-24" />
-                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Custom Studio Bot</div>
-              </div>
-              <div className="pointer-events-auto absolute -bottom-6 -left-2 z-20 w-32 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-bottom-7 xl:-left-8 xl:w-40">
-                <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-20 w-full object-cover xl:h-24" />
-                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">RLS Isolation</div>
-              </div>
-              <div className="pointer-events-auto absolute -bottom-6 -right-2 z-20 w-32 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-bottom-7 xl:-right-8 xl:w-40">
-                <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-20 w-full object-cover xl:h-24" />
-                <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Token Analytics</div>
-              </div>
+              <motion.div
+                initial={{ opacity: 0, x: -24, y: -16, rotate: -14, scale: 0.92 }}
+                whileInView={{ opacity: 1, x: 0, y: 0, rotate: -6, scale: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-auto absolute -top-6 -left-2 z-20 w-32 xl:-top-7 xl:-left-8 xl:w-40"
+              >
+                <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
+                  <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-20 w-full object-cover xl:h-24" />
+                  <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Vector Knowledge</div>
+                </div>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: 24, y: -16, rotate: 14, scale: 0.92 }}
+                whileInView={{ opacity: 1, x: 0, y: 0, rotate: 6, scale: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-auto absolute -top-6 -right-2 z-20 w-32 xl:-top-7 xl:-right-8 xl:w-40"
+              >
+                <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
+                  <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-20 w-full object-cover xl:h-24" />
+                  <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Custom Studio Bot</div>
+                </div>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: -24, y: 16, rotate: -4, scale: 0.92 }}
+                whileInView={{ opacity: 1, x: 0, y: 0, rotate: 3, scale: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-auto absolute -bottom-6 -left-2 z-20 w-32 xl:-bottom-7 xl:-left-8 xl:w-40"
+              >
+                <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
+                  <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-20 w-full object-cover xl:h-24" />
+                  <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">RLS Isolation</div>
+                </div>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: 24, y: 16, rotate: 4, scale: 0.92 }}
+                whileInView={{ opacity: 1, x: 0, y: 0, rotate: -3, scale: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-auto absolute -bottom-6 -right-2 z-20 w-32 xl:-bottom-7 xl:-right-8 xl:w-40"
+              >
+                <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
+                  <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-20 w-full object-cover xl:h-24" />
+                  <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Token Analytics</div>
+                </div>
+              </motion.div>
             </div>
 
             {/* Central Desktop macOS Window Frame (flattens from rotateX(6deg) -> 0deg on scroll) */}
@@ -874,21 +1008,31 @@ export function LandingPage() {
         <section id="pricing" className="py-14 sm:py-20">
           <div className="relative overflow-hidden rounded-[24px] border border-white/[0.1] bg-[linear-gradient(180deg,#163F96_0%,#0B1D47_46%,#060C19_100%)] p-5 sm:rounded-[28px] sm:p-10 lg:p-12">
             {/* Watermark Pixel Display Word */}
-            <div
+            <motion.div
               aria-hidden="true"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.55, ease: 'easeOut' }}
               className="font-pixel pointer-events-none select-none text-[clamp(2.5rem,13vw,9.5rem)] leading-none font-bold tracking-wider text-white/[0.1]"
             >
               PRICING
-            </div>
+            </motion.div>
 
             <div className="relative -mt-3 flex flex-col justify-between gap-4 sm:-mt-8 sm:flex-row sm:items-end">
               <div>
                 <h2 className="text-xl font-bold tracking-tight text-white sm:text-4xl">
-                  Discover structured plans of DEVANS IQ
+                  <AssembleWords text="Discover structured plans of DEVANS IQ" delayBase={0.08} />
                 </h2>
-                <p className="mt-2 text-xs text-blue-100/75 sm:text-sm">
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: 0.16 }}
+                  className="mt-2 text-xs text-blue-100/75 sm:text-sm"
+                >
                   Configurable plan entitlements enforced server-side. Final commercial pricing pending launch.
-                </p>
+                </motion.p>
               </div>
 
               <div className="inline-flex self-start rounded-full border border-white/15 bg-black/25 p-1 text-xs">
@@ -1063,18 +1207,28 @@ export function LandingPage() {
         <section id="faq" className="border-t border-white/[0.06] py-20">
           <div className="mx-auto max-w-3xl">
             <h2 className="font-pixel text-center text-2xl font-bold text-[#7DAEFF] sm:text-4xl">
-              FAQ
+              <AssembleWords text="FAQ" />
             </h2>
-            <p className="mt-2 text-center text-sm text-[#94A3B8]">
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: 0.08 }}
+              className="mt-2 text-center text-sm text-[#94A3B8]"
+            >
               Security, architecture, and deployment answers
-            </p>
+            </motion.p>
             <div className="mt-8 space-y-3">
               {faqs.map((faq, idx) => {
                 const isOpen = openFaq === idx
                 const panelId = `faq-panel-${idx}`
                 return (
-                  <div
+                  <motion.div
                     key={faq.q}
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.4, delay: idx * 0.06, ease: 'easeOut' }}
                     className="rounded-2xl border border-white/[0.08] bg-[#0B101B]"
                   >
                     <button
@@ -1104,7 +1258,7 @@ export function LandingPage() {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 )
               })}
             </div>
