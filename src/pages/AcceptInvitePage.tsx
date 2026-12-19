@@ -5,9 +5,16 @@ import { BrandLogo } from '@/components/BrandLogo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/hooks/useAuth'
+import { usePageMeta } from '@/lib/seo'
 import { supabase } from '@/lib/supabase'
 
 export function AcceptInvitePage() {
+  usePageMeta({
+    title: 'Accept Invitation — DEVANS IQ',
+    description: 'Accept an expiring workspace team invitation on DEVANS IQ.',
+    canonicalPath: '/accept-invite',
+    noindex: true,
+  })
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const navigate = useNavigate()

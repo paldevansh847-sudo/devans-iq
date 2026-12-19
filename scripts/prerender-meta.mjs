@@ -100,6 +100,30 @@ const ROUTES = [
     h1: 'Data Retention Policy (Draft)',
     summary: 'Retention of conversations, indexed chunks, audit logs, and workspace deletion.',
   },
+  {
+    route: '/accept-invite',
+    title: 'Accept Invitation — DEVANS IQ',
+    description: 'Accept a workspace invitation on DEVANS IQ.',
+    h1: 'Workspace Invitation',
+    summary: 'Sign in with your invited email address to accept your workspace invitation.',
+    noindex: true,
+  },
+  {
+    route: '/forgot-password',
+    title: 'Forgot Password — DEVANS IQ',
+    description: 'Request a password reset link for your DEVANS IQ account.',
+    h1: 'Forgot Password',
+    summary: 'Request a password reset email.',
+    noindex: true,
+  },
+  {
+    route: '/reset-password',
+    title: 'Reset Password — DEVANS IQ',
+    description: 'Set a new password for your DEVANS IQ account.',
+    h1: 'Reset Password',
+    summary: 'Complete your password reset securely.',
+    noindex: true,
+  },
 ]
 
 function buildPageHtml(entry) {
@@ -134,6 +158,9 @@ function buildPageHtml(entry) {
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
     `<meta name="twitter:description" content="${escapeHtml(entry.description)}" />`,
   )
+  if (entry.noindex) {
+    html = html.replace('</head>', '    <meta name="robots" content="noindex, nofollow" />\n  </head>')
+  }
 
   const linksHtml = entry.links
     ? `<ul>${entry.links.map((l) => `<li><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></li>`).join('')}</ul>`
