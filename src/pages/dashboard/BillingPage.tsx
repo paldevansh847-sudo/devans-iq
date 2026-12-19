@@ -132,12 +132,19 @@ export function BillingPage() {
       p_billing_cycle: billingCycle,
     })
 
-    setBusyTier(null)
     if (error) {
+      setBusyTier(null)
       setFeedback({ type: 'error', text: error.message })
       return
     }
 
+    if (tier !== 'free') {
+      await supabase.functions.invoke('notify-plan-request', {
+        body: { workspaceId },
+      }).catch(() => undefined)
+    }
+
+    setBusyTier(null)
     setFeedback({
       type: 'success',
       text:
