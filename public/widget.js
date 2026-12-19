@@ -119,6 +119,8 @@
       '.avatar{width:32px;height:32px;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.22);color:#fff;flex-shrink:0;font-weight:700;font-size:13px;}' +
       '.title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
       '.sub{font-size:11px;opacity:.85;}' +
+      '.brand-link{color:inherit;text-decoration:none;}' +
+      '.brand-link:hover{text-decoration:underline;}' +
       '.close-btn{background:transparent;border:none;color:#fff;cursor:pointer;padding:4px 6px;border-radius:6px;font-size:18px;line-height:1;}' +
       '.close-btn:hover{background:rgba(0,0,0,0.16);}' +
       '.feed{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5;}' +
@@ -189,7 +191,9 @@
       escapeHtml(a.headerTitle || 'AI Assistant') +
       '</div>' +
       '        <div class="sub">' +
-      (showBranding ? 'Powered by DEVANS IQ' : 'Online') +
+      (showBranding
+        ? '<a class="brand-link" href="https://devans-iq.netlify.app/?utm_source=widget&amp;utm_medium=powered_by" target="_blank" rel="noopener noreferrer">Powered by DEVANS IQ</a>'
+        : 'Online') +
       '</div>' +
       '      </div>' +
       '    </div>' +

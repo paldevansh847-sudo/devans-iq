@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /guides/
+Allow: /use-cases/
 Allow: /privacy
 Allow: /terms
 Allow: /refund-policy

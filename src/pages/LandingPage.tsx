@@ -105,13 +105,13 @@ const faqs = [
     a: 'No. Published websites read from an explicit published snapshot. You can test Behaviour, Appearance, and RAG in Studio Preview safely until clicking Republish.',
   },
   {
-    q: 'Are commercial subscription prices finalized?',
-    a: 'Commercial pricing and payment gateway activation remain pending owner review prior to public launch. Configurable plan entitlements and quotas are already enforced server-side.',
+    q: 'How do workspace plans and INR billing work?',
+    a: 'Plans are priced in INR (Free ₹0, Starter ₹499/mo, Pro ₹1,999/mo, Business ₹5,999/mo, with 2 months free on annual cycles) and enforced server-side. Draft invoices are generated per request while live card/UPI checkout remains pending integration.',
   },
 ]
 
 const EMBED_SNIPPET = `<script
-  src="https://YOUR-DEVANS-IQ-DOMAIN/widget.js"
+  src="https://devans-iq.netlify.app/widget.js"
   data-chatbot-id="PUBLIC_CHATBOT_ID"
   defer>
 </script>`
@@ -1392,7 +1392,7 @@ export function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-white/[0.08] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 md:grid-cols-4">
+          <div className="grid gap-8 md:grid-cols-5">
             <div className="md:col-span-2">
               <BrandLogo showTagline />
               <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#94A3B8]">
@@ -1408,6 +1408,14 @@ export function LandingPage() {
                 <a href="#studio" className="hover:text-[#F8FAFC]">Studio</a>
                 <a href="#pricing" className="hover:text-[#F8FAFC]">Pricing</a>
                 <Link to="/login" className="hover:text-[#F8FAFC]">Launch App</Link>
+              </nav>
+            </div>
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]">Resources</div>
+              <nav className="mt-3 flex flex-col space-y-2 text-xs text-[#94A3B8]" aria-label="Resources footer links">
+                <Link to="/guides/add-ai-chatbot-to-website" className="hover:text-[#F8FAFC]">Website Embed Guide</Link>
+                <Link to="/use-cases/ecommerce-chatbot" className="hover:text-[#F8FAFC]">E-Commerce Support</Link>
+                <Link to="/use-cases/agency-multi-tenant" className="hover:text-[#F8FAFC]">Agency Multi-Tenant</Link>
               </nav>
             </div>
             <div>

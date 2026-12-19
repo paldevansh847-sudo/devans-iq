@@ -10,16 +10,20 @@
       content="DEVANS IQ is a multi-tenant B2B AI chatbot SaaS platform that helps businesses build, train, customize, and deploy grounded AI assistants using their own knowledge."
     />
     <meta name="theme-color" content="#080D18" />
+    <link rel="canonical" href="https://devans-iq.netlify.app/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DEVANS IQ" />
+    <meta property="og:url" content="https://devans-iq.netlify.app/" />
     <meta property="og:title" content="DEVANS IQ — Intelligence Behind Every Conversation" />
     <meta
       property="og:description"
       content="Build, train, customize, and deploy production-ready AI chatbots grounded in your business knowledge."
     />
-    <meta property="og:image" content="/og-cover.svg" />
+    <meta property="og:image" content="https://devans-iq.netlify.app/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -28,7 +32,7 @@
       name="twitter:description"
       content="Build, train, customize, and deploy AI chatbots grounded in your business knowledge."
     />
-    <meta name="twitter:image" content="/og-cover.svg" />
+    <meta name="twitter:image" content="https://devans-iq.netlify.app/og-cover.png" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,11 +45,67 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "DEVANS IQ",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web",
-        "description": "Multi-tenant B2B AI chatbot SaaS platform to build, train, customize, and deploy knowledge-grounded AI assistants."
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "DEVANS IQ",
+            "url": "https://devans-iq.netlify.app/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "description": "Multi-tenant B2B AI chatbot SaaS platform to build, train, customize, and deploy knowledge-grounded AI assistants with zero exposed API keys.",
+            "offers": [
+              { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "INR" },
+              { "@type": "Offer", "name": "Starter", "price": "499", "priceCurrency": "INR" },
+              { "@type": "Offer", "name": "Pro", "price": "1999", "priceCurrency": "INR" },
+              { "@type": "Offer", "name": "Business", "price": "5999", "priceCurrency": "INR" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Do I or my website visitors need our own Groq API key?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. The embed script carries only your public chatbot identifier. All AI inference, knowledge retrieval, domain checks, and monthly quotas execute server-side on DEVANS IQ."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How is customer workspace data kept isolated?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every workspace is enforced at the PostgreSQL layer via Row Level Security (RLS), membership validation (Owner, Admin, Member), and composite foreign keys."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What knowledge formats are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Website URLs (with SSRF and private-IP protection), PDF, DOCX, TXT, Markdown, CSV, plain text entries, and structured Q&A pairs."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Will editing Studio drafts break my live website widget?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Published websites read from an explicit published snapshot. You can test Behaviour, Appearance, and RAG in Studio Preview safely until clicking Republish."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do workspace plans and INR billing work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Plans are priced in INR (Free ₹0, Starter ₹499/mo, Pro ₹1,999/mo, Business ₹5,999/mo, with 2 months free on annual cycles) and enforced server-side."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>

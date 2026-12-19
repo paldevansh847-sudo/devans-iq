@@ -14,6 +14,15 @@ const RefundPolicyPage = lazy(() =>
 const DataRetentionPage = lazy(() =>
   import('@/pages/legal/DataRetentionPage').then((m) => ({ default: m.DataRetentionPage })),
 )
+const AddChatbotGuidePage = lazy(() =>
+  import('@/pages/seo/AddChatbotGuidePage').then((m) => ({ default: m.AddChatbotGuidePage })),
+)
+const EcommerceChatbotPage = lazy(() =>
+  import('@/pages/seo/EcommerceChatbotPage').then((m) => ({ default: m.EcommerceChatbotPage })),
+)
+const AgencyChatbotPage = lazy(() =>
+  import('@/pages/seo/AgencyChatbotPage').then((m) => ({ default: m.AgencyChatbotPage })),
+)
 
 const AuthShell = lazy(() => import('@/components/AuthShell').then((m) => ({ default: m.AuthShell })))
 const ProtectedRoute = lazy(() =>
@@ -82,6 +91,9 @@ export function App() {
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/refund-policy" element={<RefundPolicyPage />} />
           <Route path="/data-retention" element={<DataRetentionPage />} />
+          <Route path="/guides/add-ai-chatbot-to-website" element={<AddChatbotGuidePage />} />
+          <Route path="/use-cases/ecommerce-chatbot" element={<EcommerceChatbotPage />} />
+          <Route path="/use-cases/agency-multi-tenant" element={<AgencyChatbotPage />} />
 
           {/* Auth & Protected Workspace Routes */}
           <Route element={<AuthShell />}>
