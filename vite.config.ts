@@ -23,6 +23,10 @@ export default defineConfig({
               name: 'vendor-supabase',
               test: /[\\/]node_modules[\\/]@supabase[\\/]/,
             },
+            {
+              name: 'vendor-motion',
+              test: /[\\/]node_modules[\\/]framer-motion[\\/]/,
+            },
           ],
         },
       },

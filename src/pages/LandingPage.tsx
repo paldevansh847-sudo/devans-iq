@@ -1,5 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion'
 import {
   ArrowUpRight,
   Bot,
@@ -133,6 +144,7 @@ const EMBED_SNIPPET = `<script
   defer>
 </script>`
 
+const HERO_CHARS = 'DEVANS IQ'.split('')
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function LandingPage() {
@@ -143,6 +155,7 @@ export function LandingPage() {
     canonicalPath: '/',
   })
 
+  const prefersReducedMotion = useReducedMotion()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileChipIdx, setMobileChipIdx] = useState(0)
   const [activePromptIdx, setActivePromptIdx] = useState(0)
@@ -151,8 +164,95 @@ export function LandingPage() {
   const [copied, setCopied] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
+  // Hero mouse parallax (zero React re-renders)
+  const mouseX = useMotionValue(0)
+  const mouseY = useMotionValue(0)
+  const handShiftX = useSpring(useTransform(mouseX, [-1, 1], [-8, 8]), { stiffness: 160, damping: 24 })
+  const handShiftY = useSpring(useTransform(mouseY, [-1, 1], [-8, 8]), { stiffness: 160, damping: 24 })
+  const handTilt = useSpring(useTransform(mouseX, [-1, 1], [-2, 2]), { stiffness: 160, damping: 24 })
+
+  const handleHeroMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1
+    mouseX.set(Math.max(-1, Math.min(1, nx)))
+    mouseY.set(Math.max(-1, Math.min(1, ny)))
+  }
+
+  const handleHeroMouseLeave = () => {
+    mouseX.set(0)
+    mouseY.set(0)
+  }
+
+  // Mobile Phone Live Streaming Simulation on scroll-in or chip switch
+  const phoneRef = useRef<HTMLDivElement>(null)
+  const phoneInView = useInView(phoneRef, { once: true, amount: 0.3 })
   const currentMobile = mobileSuggestions[mobileChipIdx]
+  const mobileWords = currentMobile.answer.split(' ')
+  const [chatState, setChatState] = useState<{
+    chipIdx: number
+    phase: 'idle' | 'typing' | 'streaming' | 'done'
+    count: number
+  }>({ chipIdx: 0, phase: 'idle', count: 0 })
+
+  useEffect(() => {
+    if (!phoneInView || prefersReducedMotion) return
+
+    let intervalId: ReturnType<typeof setInterval> | null = null
+    const startTimer = setTimeout(() => {
+      setChatState({ chipIdx: mobileChipIdx, phase: 'typing', count: 0 })
+    }, 0)
+    const typingTimer = setTimeout(() => {
+      let idx = 0
+      setChatState({ chipIdx: mobileChipIdx, phase: 'streaming', count: 0 })
+      intervalId = setInterval(() => {
+        idx += 1
+        setChatState({
+          chipIdx: mobileChipIdx,
+          phase: idx >= mobileWords.length ? 'done' : 'streaming',
+          count: idx,
+        })
+        if (idx >= mobileWords.length && intervalId) {
+          clearInterval(intervalId)
+        }
+      }, 42)
+    }, 800)
+
+    return () => {
+      clearTimeout(startTimer)
+      clearTimeout(typingTimer)
+      if (intervalId) clearInterval(intervalId)
+    }
+  }, [phoneInView, mobileChipIdx, prefersReducedMotion, mobileWords.length])
+
+  const chatPhase = prefersReducedMotion
+    ? 'done'
+    : chatState.chipIdx === mobileChipIdx
+      ? chatState.phase
+      : 'typing'
+  const streamCount = prefersReducedMotion
+    ? mobileWords.length
+    : chatState.chipIdx === mobileChipIdx
+      ? chatState.count
+      : 0
+
+  // Studio Desktop Window Scroll Perspective Flatten (6deg -> 0deg)
+  const studioWindowRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress: studioProgress } = useScroll({
+    target: studioWindowRef,
+    offset: ['start end', 'center center'],
+  })
+  const studioRotateX = useTransform(studioProgress, [0, 1], [6, 0])
+
   const currentPrompt = advancedCards[activePromptIdx]
+
+  const handleCardSpotlight = (e: MouseEvent<HTMLButtonElement>) => {
+    if (prefersReducedMotion) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`)
+    e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`)
+  }
 
   const copySnippet = async () => {
     try {
@@ -165,12 +265,17 @@ export function LandingPage() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#04060B] text-[#F8FAFC] selection:bg-[#22D3EE]/30">
       {/* Top Centered Pill / Minimal Header + Framed Hero (fits cleanly inside 1st viewport screen) */}
       <div className="mx-auto max-w-7xl px-3 pt-2.5 pb-2 sm:px-6 sm:pt-4 lg:px-8">
-        <div className="relative flex min-h-[calc(100svh-1.25rem)] flex-col overflow-hidden rounded-[24px] border border-white/[0.1] bg-[#060B16] shadow-[0_30px_90px_rgba(0,0,0,0.75)] sm:min-h-[calc(100svh-2rem)] sm:rounded-[28px] lg:max-h-[820px]">
-          {/* Cobalt & Violet Atmospheric Radial Glow */}
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_42%,rgba(37,99,235,0.42),rgba(124,92,252,0.16)_48%,transparent_78%)]" />
+        <div
+          onMouseMove={handleHeroMouseMove}
+          onMouseLeave={handleHeroMouseLeave}
+          className="relative flex min-h-[calc(100svh-1.25rem)] flex-col overflow-hidden rounded-[24px] border border-white/[0.1] bg-[#060B16] shadow-[0_30px_90px_rgba(0,0,0,0.75)] sm:min-h-[calc(100svh-2rem)] sm:rounded-[28px] lg:max-h-[820px]"
+        >
+          {/* Cobalt & Violet Atmospheric Radial Glow (breathing pulse) */}
+          <div className="animate-glow-breathe pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_42%,rgba(37,99,235,0.42),rgba(124,92,252,0.16)_48%,transparent_78%)]" />
 
           {/* Embedded Top Navbar */}
           <header className="relative z-20 flex h-14 shrink-0 items-center justify-between px-4 sm:h-15 sm:px-8">
@@ -232,30 +337,55 @@ export function LandingPage() {
 
           {/* Hero Stage: DEVANS IQ legible above, robotic hand rising cleanly with zero seam, CTA on z-20 */}
           <div className="relative flex flex-1 flex-col justify-between px-4 pt-3 pb-5 sm:px-10 sm:pt-4 sm:pb-7">
-            {/* Upper Brand Display Title (always fully legible, never occluded by hand) */}
+            {/* Upper Brand Display Title (staggered cybernetic reveal on load) */}
             <div className="relative z-[5] flex select-none justify-center pt-2 sm:pt-3">
               <h1
                 aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
                 className="font-pixel whitespace-nowrap text-center text-[clamp(2.4rem,10.8vw,7.4rem)] leading-[0.92] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
               >
-                DEVANS IQ
+                {HERO_CHARS.map((ch, idx) => (
+                  <motion.span
+                    key={`${ch}-${idx}`}
+                    aria-hidden="true"
+                    className="inline-block"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.45,
+                      delay: idx * 0.045,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    {ch === ' ' ? '\u00A0' : ch}
+                  </motion.span>
+                ))}
               </h1>
             </div>
 
-            {/* Bottom-Anchored Cybernetic Hand matching 4:3 image box so radial mask hits 0% before all edges */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center sm:bottom-0">
-              <img
-                src="/images/hero-hand.jpg"
-                alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
-                className="hero-hand-blend aspect-[4/3] w-[min(108vw,420px)] max-w-none shrink-0 object-cover sm:h-[58svh] sm:max-h-[430px] sm:w-auto lg:h-[64svh] lg:max-h-[495px]"
-              />
-            </div>
+            {/* Bottom-Anchored Cybernetic Hand with parallax + 5s float + seamless mask */}
+            <motion.div
+              style={{ x: handShiftX, y: handShiftY, rotate: handTilt }}
+              className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center sm:bottom-0"
+            >
+              <div className="animate-hero-float">
+                <img
+                  src="/images/hero-hand.jpg"
+                  alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
+                  className="hero-hand-blend aspect-[4/3] w-[min(108vw,420px)] max-w-none shrink-0 object-cover sm:h-[58svh] sm:max-h-[430px] sm:w-auto lg:h-[64svh] lg:max-h-[495px]"
+                />
+              </div>
+            </motion.div>
 
             {/* Subtle Bottom Vignette so tagline & CTA stay crisp over wrist */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-32 bg-gradient-to-t from-[#060B16] via-[#060B16]/85 to-transparent sm:h-32 sm:via-[#060B16]/75" />
 
-            {/* Bottom Left Tagline + Bottom Right Pill CTA */}
-            <div className="relative z-20 mt-auto flex shrink-0 flex-col items-start justify-between gap-3 pt-4 sm:flex-row sm:items-end">
+            {/* Bottom Left Tagline + Bottom Right Pill CTA (staggered 0.2s after title) */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.22, ease: 'easeOut' }}
+              className="relative z-20 mt-auto flex shrink-0 flex-col items-start justify-between gap-3 pt-4 sm:flex-row sm:items-end"
+            >
               <div>
                 <p className="max-w-xs text-sm leading-snug font-medium text-[#F8FAFC] sm:text-lg">
                   Intelligence Behind Every Conversation.
@@ -268,15 +398,15 @@ export function LandingPage() {
               <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                 <Link
                   to="/signup"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050811] shadow-lg transition-transform hover:scale-[1.02] sm:w-auto sm:py-2.5 sm:text-sm"
+                  className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050811] shadow-lg transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_0_26px_rgba(34,211,238,0.45)] sm:w-auto sm:py-2.5 sm:text-sm"
                 >
                   Try DEVANS IQ Free
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#050811]/10">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#050811]/10 transition-transform duration-200 group-hover:translate-x-[3px] group-hover:-translate-y-[3px]">
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </Link>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>
@@ -285,7 +415,14 @@ export function LandingPage() {
         {/* Section 2: GET GROUNDED — Mobile Shadow DOM Widget Mockup (VOXA "GET INSPIRED" layout) */}
         <section id="grounded" className="grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
           {/* Left on desktop, second on mobile/tablet: Glowing Cobalt Card holding Phone Mockup */}
-          <div className="order-2 relative flex justify-center lg:order-1 lg:col-span-6">
+          <motion.div
+            ref={phoneRef}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+            className="order-2 relative flex justify-center lg:order-1 lg:col-span-6"
+          >
             <div className="relative w-full max-w-md rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(37,99,235,0.45),rgba(17,24,39,0.85)_72%)] p-4 sm:p-7 border border-white/[0.08]">
               {/* iPhone Bezel Mockup */}
               <div className="mx-auto overflow-hidden rounded-[34px] border-[5px] border-[#1E293B] bg-[#070B14] shadow-2xl">
@@ -331,16 +468,35 @@ export function LandingPage() {
                     ))}
                   </div>
 
-                  {/* Live Reply Bubble inside Phone */}
-                  <div className="rounded-xl border border-white/[0.08] bg-[#111827] p-3 text-[11px] leading-relaxed">
+                  {/* Live Reply Bubble inside Phone (typing -> word stream -> spring citation) */}
+                  <div className="min-h-[104px] rounded-xl border border-white/[0.08] bg-[#111827] p-3 text-[11px] leading-relaxed">
                     <div className="font-medium text-[#22D3EE]">{currentMobile.question}</div>
-                    <p className="mt-1 text-[#CBD5E1]">{currentMobile.answer}</p>
-                    <div className="mt-2 inline-flex items-center gap-1 rounded bg-[#182235] px-2 py-0.5 text-[9px] text-[#94A3B8]">
-                      <Database className="h-2.5 w-2.5 text-[#22D3EE]" /> {currentMobile.source}
-                    </div>
+                    {chatPhase === 'typing' || chatPhase === 'idle' ? (
+                      <div className="mt-2.5 flex items-center gap-1.5" aria-label="Assistant typing">
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#22D3EE] [animation-delay:0ms]" />
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#22D3EE] [animation-delay:150ms]" />
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#22D3EE] [animation-delay:300ms]" />
+                      </div>
+                    ) : (
+                      <>
+                        <p className="mt-1 text-[#CBD5E1]">
+                          {mobileWords.slice(0, streamCount).join(' ')}
+                        </p>
+                        {chatPhase === 'done' && (
+                          <motion.div
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                            className="mt-2 inline-flex items-center gap-1 rounded bg-[#182235] px-2 py-0.5 text-[9px] text-[#94A3B8]"
+                          >
+                            <Database className="h-2.5 w-2.5 text-[#22D3EE]" /> {currentMobile.source}
+                          </motion.div>
+                        )}
+                      </>
+                    )}
                   </div>
 
-                  {/* Bottom 2 Visual Cards inside Phone (matching VOXA photo cards) */}
+                  {/* Bottom 2 Visual Cards inside Phone (independent offset floats 4s and 4.8s) */}
                   <div>
                     <div className="mb-2 flex items-center justify-between text-[10px] text-[#94A3B8]">
                       <span>Indexed Modules</span>
@@ -348,21 +504,25 @@ export function LandingPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1220]">
-                        <img
-                          src="/images/corner-docs.jpg"
-                          alt="3D translucent knowledge document layers"
-                          className="h-24 w-full object-cover"
-                        />
+                        <div className="animate-float-card-a">
+                          <img
+                            src="/images/corner-docs.jpg"
+                            alt="3D translucent knowledge document layers"
+                            className="h-24 w-full object-cover"
+                          />
+                        </div>
                         <div className="px-2 py-1.5 text-[10px] font-medium text-[#F8FAFC]">
                           Docs &amp; URLs
                         </div>
                       </div>
                       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1220]">
-                        <img
-                          src="/images/corner-bot.jpg"
-                          alt="3D AI assistant core sphere"
-                          className="h-24 w-full object-cover"
-                        />
+                        <div className="animate-float-card-b">
+                          <img
+                            src="/images/corner-bot.jpg"
+                            alt="3D AI assistant core sphere"
+                            className="h-24 w-full object-cover"
+                          />
+                        </div>
                         <div className="px-2 py-1.5 text-[10px] font-medium text-[#F8FAFC]">
                           AI Persona
                         </div>
@@ -372,10 +532,16 @@ export function LandingPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Right on desktop, first on mobile/tablet: Pixel Heading + Copy + White Pill CTA */}
-          <div className="order-1 space-y-5 lg:order-2 lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+            className="order-1 space-y-5 lg:order-2 lg:col-span-6"
+          >
             <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
               GET
               <br />
@@ -406,7 +572,7 @@ export function LandingPage() {
                 Create Workspace <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         {/* Section 3: ADVANCED RAG — Left Copy + Right 2x2 Frosted Cobalt Cards */}
@@ -441,37 +607,62 @@ export function LandingPage() {
                 {advancedCards.map((card, idx) => {
                   const active = activePromptIdx === idx
                   return (
-                    <button
+                    <motion.button
                       key={card.id}
                       type="button"
                       onClick={() => setActivePromptIdx(idx)}
-                      className={`flex min-h-[112px] flex-col justify-between rounded-2xl border p-4 text-left transition-all cursor-pointer sm:min-h-[145px] ${
+                      onMouseMove={handleCardSpotlight}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.45, delay: idx * 0.08, ease: 'easeOut' }}
+                      className={`group relative flex min-h-[112px] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-colors cursor-pointer sm:min-h-[145px] ${
                         active
                           ? 'border-[#22D3EE]/70 bg-[#0D2149]/90 shadow-[0_0_24px_rgba(34,211,238,0.18)]'
                           : 'border-white/[0.1] bg-[#09152E]/80 hover:border-white/25'
                       }`}
                     >
-                      <div className="space-y-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{
+                          background:
+                            'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(34,211,238,0.18), rgba(124,92,252,0.08) 45%, transparent 75%)',
+                        }}
+                      />
+                      <div className="relative z-10 space-y-2.5">
                         <Sparkles className={`h-4 w-4 ${active ? 'text-[#22D3EE]' : 'text-[#7DAEFF]'}`} />
                         <p className="text-xs leading-relaxed font-medium text-[#E2E8F0]">
                           {card.prompt}
                         </p>
                       </div>
-                      <span className="text-[10px] font-medium text-[#94A3B8]">DEVANS IQ</span>
-                    </button>
+                      <span className="relative z-10 text-[10px] font-medium text-[#94A3B8]">
+                        DEVANS IQ
+                      </span>
+                    </motion.button>
                   )
                 })}
               </div>
 
-              {/* Grounded Output Bar below 2x2 grid */}
-              <div className="mt-4 rounded-2xl border border-white/[0.1] bg-[#060B16]/90 p-4 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#22D3EE]">
-                  <span className="font-semibold">Simulated Grounded Output</span>
-                  <span className="rounded bg-[#111827] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
-                    {currentPrompt.cite}
-                  </span>
-                </div>
-                <p className="mt-2 leading-relaxed text-[#CBD5E1]">{currentPrompt.reply}</p>
+              {/* Grounded Output Bar below 2x2 grid (cross-fade + slide transition) */}
+              <div className="mt-4 min-h-[96px] rounded-2xl border border-white/[0.1] bg-[#060B16]/90 p-4 text-xs">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentPrompt.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#22D3EE]">
+                      <span className="font-semibold">Simulated Grounded Output</span>
+                      <span className="rounded bg-[#111827] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
+                        {currentPrompt.cite}
+                      </span>
+                    </div>
+                    <p className="mt-2 leading-relaxed text-[#CBD5E1]">{currentPrompt.reply}</p>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
           </div>
@@ -492,29 +683,33 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="relative mx-auto mt-6 w-full max-w-5xl sm:mt-8 lg:mt-10 lg:px-6 xl:px-0">
-            {/* 4 Tilted Visual Corner Cards on Large Screens */}
+          <div ref={studioWindowRef} className="relative mx-auto mt-6 w-full max-w-5xl sm:mt-8 lg:mt-10 lg:px-6 xl:px-0">
+            {/* 4 Tilted Visual Corner Cards on Large Screens (gentle scale-up on hover) */}
             <div className="pointer-events-none hidden lg:block">
-              <div className="absolute -top-6 -left-2 z-20 w-32 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-7 xl:-left-8 xl:w-40">
+              <div className="pointer-events-auto absolute -top-6 -left-2 z-20 w-32 -rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-top-7 xl:-left-8 xl:w-40">
                 <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-20 w-full object-cover xl:h-24" />
                 <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Vector Knowledge</div>
               </div>
-              <div className="absolute -top-6 -right-2 z-20 w-32 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-top-7 xl:-right-8 xl:w-40">
+              <div className="pointer-events-auto absolute -top-6 -right-2 z-20 w-32 rotate-6 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-top-7 xl:-right-8 xl:w-40">
                 <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-20 w-full object-cover xl:h-24" />
                 <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Custom Studio Bot</div>
               </div>
-              <div className="absolute -bottom-6 -left-2 z-20 w-32 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-7 xl:-left-8 xl:w-40">
+              <div className="pointer-events-auto absolute -bottom-6 -left-2 z-20 w-32 rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-bottom-7 xl:-left-8 xl:w-40">
                 <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-20 w-full object-cover xl:h-24" />
                 <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">RLS Isolation</div>
               </div>
-              <div className="absolute -bottom-6 -right-2 z-20 w-32 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl xl:-bottom-7 xl:-right-8 xl:w-40">
+              <div className="pointer-events-auto absolute -bottom-6 -right-2 z-20 w-32 -rotate-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06] xl:-bottom-7 xl:-right-8 xl:w-40">
                 <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-20 w-full object-cover xl:h-24" />
                 <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Token Analytics</div>
               </div>
             </div>
 
-            {/* Central Desktop macOS Window Frame */}
-            <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0B101B] shadow-[0_30px_100px_rgba(37,99,235,0.22)]">
+            {/* Central Desktop macOS Window Frame (flattens from rotateX(6deg) -> 0deg on scroll) */}
+            <div style={{ perspective: 1200 }}>
+              <motion.div
+                style={{ rotateX: prefersReducedMotion ? 0 : studioRotateX }}
+                className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0B101B] shadow-[0_30px_100px_rgba(37,99,235,0.22)] will-change-transform"
+              >
               {/* Window Title Bar */}
               <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#111827] px-3 py-2.5 sm:px-4 sm:py-3">
                 <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -600,7 +795,11 @@ export function LandingPage() {
                             </div>
                           </div>
                         </div>
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                          <span className="relative flex h-2 w-2">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                          </span>
                           Published Snapshot Live
                         </span>
                       </div>
@@ -651,6 +850,7 @@ export function LandingPage() {
                   )}
                 </div>
               </div>
+              </motion.div>
             </div>
 
             {/* Mobile/Tablet Visual Grid Replacement for Corner Cards */}
@@ -725,12 +925,18 @@ export function LandingPage() {
               ).map((tier, colIdx) => (
                 <div
                   key={tier.name}
-                  className={`rounded-2xl border p-4 ${
+                  className={`relative overflow-hidden rounded-2xl border p-4 ${
                     tier.highlight
-                      ? 'border-white/30 bg-white/[0.12]'
+                      ? 'border-[#22D3EE]/50 bg-white/[0.12] shadow-[0_0_24px_rgba(34,211,238,0.12)]'
                       : 'border-white/15 bg-black/25'
                   }`}
                 >
+                  {tier.highlight && (
+                    <span
+                      aria-hidden="true"
+                      className="pro-shimmer-ring pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                    />
+                  )}
                   <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                     <span className="text-sm font-semibold text-white">{tier.name}</span>
                     <span
@@ -783,7 +989,11 @@ export function LandingPage() {
                       Starter
                       <div className="mt-0.5 text-[11px] font-normal text-blue-200/70">Launch Pending</div>
                     </th>
-                    <th className="rounded-t-xl bg-white/[0.1] px-4 py-4 font-semibold text-white">
+                    <th className="relative overflow-hidden rounded-t-xl border-x border-t border-[#22D3EE]/45 bg-white/[0.1] px-4 py-4 font-semibold text-white">
+                      <span
+                        aria-hidden="true"
+                        className="pro-shimmer-ring pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+                      />
                       Pro
                       <div className="mt-0.5 text-[11px] font-normal text-[#22D3EE]">Recommended</div>
                     </th>
@@ -803,7 +1013,7 @@ export function LandingPage() {
                           </td>
                           <td className="px-4 py-4 text-xs text-blue-100/80">{row.free}</td>
                           <td className="px-4 py-4 text-xs text-blue-100/80">{row.starter}</td>
-                          <td className="bg-white/[0.08] px-4 py-4 text-xs font-medium text-white">
+                          <td className="border-x border-[#22D3EE]/35 bg-white/[0.08] px-4 py-4 text-xs font-medium text-white">
                             {row.pro}
                           </td>
                           <td className="px-4 py-4 text-xs text-blue-100/80">{row.business}</td>
@@ -820,7 +1030,7 @@ export function LandingPage() {
                           {[f, s, p, b].map((val, colIdx) => (
                             <td
                               key={colIdx}
-                              className={`px-4 py-4 ${colIdx === 2 ? 'bg-white/[0.08]' : ''}`}
+                              className={`px-4 py-4 ${colIdx === 2 ? 'border-x border-[#22D3EE]/35 bg-white/[0.08]' : ''}`}
                             >
                               {val ? (
                                 <Check className="h-4 w-4 text-[#22D3EE]" />
@@ -876,19 +1086,24 @@ export function LandingPage() {
                     >
                       {faq.q}
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-[#94A3B8] transition-transform ${
+                        className={`h-4 w-4 shrink-0 text-[#94A3B8] transition-transform duration-300 ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
                     </button>
-                    {isOpen && (
-                      <div
-                        id={panelId}
-                        className="border-t border-white/[0.06] px-5 py-4 text-sm text-[#94A3B8]"
-                      >
-                        {faq.a}
+                    <div
+                      id={panelId}
+                      aria-hidden={!isOpen}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="border-t border-white/[0.06] px-5 py-4 text-sm text-[#94A3B8]">
+                          {faq.a}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 )
               })}
@@ -936,5 +1151,6 @@ export function LandingPage() {
         </div>
       </footer>
     </div>
+    </MotionConfig>
   )
 }
