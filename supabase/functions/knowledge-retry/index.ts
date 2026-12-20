@@ -37,14 +37,14 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: retryErr.message }, status)
   }
 
-  if (serviceRoleKey) {
+  if (serviceRoleKey && (job as { status?: string } | null)?.status === 'queued') {
     const triggerPromise = fetch(`${supabaseUrl}/functions/v1/ingest-worker`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${serviceRoleKey}`,
       },
-      body: JSON.stringify({ batchSize: 3 }),
+      body: JSON.stringify({ defer: true, batchSize: 1 }),
     }).catch((err) => console.error('Failed to trigger ingest-worker on retry:', err))
 
     const runtime = (globalThis as unknown as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })

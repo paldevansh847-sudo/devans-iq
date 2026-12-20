@@ -393,6 +393,15 @@ export function StudioDeployTab({
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {!isPublished && (
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>
+                This chatbot is currently in <strong>Draft</strong> status. Click{' '}
+                <strong>Publish Chatbot</strong> above so this snippet loads on external websites.
+              </span>
+            </div>
+          )}
           <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#080D18] p-4 font-mono text-xs text-[#22D3EE]">
             {embedSnippet}
           </pre>

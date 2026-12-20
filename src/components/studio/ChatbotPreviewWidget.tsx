@@ -12,6 +12,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
+import { FormattedChatText } from '@/components/FormattedChatText'
 import { useAuth } from '@/hooks/useAuth'
 import type {
   ChatbotAppearanceConfig,
@@ -422,8 +423,11 @@ export function ChatbotPreviewWidget({
                     <div className="truncate text-sm font-semibold">
                       {appearance.headerTitle || 'AI Assistant'}
                     </div>
-                    <div className="text-[11px] opacity-85">
-                      {mode === 'live_ai' ? 'Powered by Groq + RAG' : 'Design Simulation'}
+                    <div className="flex items-center gap-1.5 text-[11px] opacity-90">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <span>
+                        {mode === 'live_ai' ? 'Online • Groq + RAG' : 'Online • Design Simulation'}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -480,14 +484,14 @@ export function ChatbotPreviewWidget({
                       />
                       <div className="max-w-[84%] space-y-1.5">
                         <div
-                          className="rounded-xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap"
+                          className="rounded-xl px-3 py-2 text-xs leading-relaxed"
                           style={{
                             backgroundColor: isLightSurface
                               ? 'rgba(15, 23, 42, 0.06)'
                               : 'rgba(255, 255, 255, 0.07)',
                           }}
                         >
-                          {m.text || '...'}
+                          {m.text ? <FormattedChatText text={m.text} /> : '...'}
                         </div>
                         {m.citations && m.citations.length > 0 && (
                           <div className="flex flex-wrap gap-1">
@@ -546,7 +550,10 @@ export function ChatbotPreviewWidget({
               <form
                 onSubmit={handleSubmit}
                 className="flex items-center gap-2 px-3 py-2.5"
-                style={{ borderTop: `1px solid ${borderCol}` }}
+                style={{
+                  borderTop: `1px solid ${borderCol}`,
+                  backgroundColor: isLightSurface ? 'rgba(15, 23, 42, 0.02)' : 'rgba(255, 255, 255, 0.02)',
+                }}
               >
                 <input
                   type="text"
@@ -561,12 +568,36 @@ export function ChatbotPreviewWidget({
                   type="submit"
                   disabled={streaming}
                   aria-label="Send preview message"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-white cursor-pointer disabled:opacity-50"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-white transition-transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50"
                   style={{ backgroundColor: appearance.primaryColor }}
                 >
                   <Send className="h-3.5 w-3.5" />
                 </button>
               </form>
+
+              {appearance.showBranding !== false && (
+                <div
+                  className="px-3 py-1.5 text-center text-[11px]"
+                  style={{
+                    borderTop: `1px solid ${borderCol}`,
+                    backgroundColor: isLightSurface ? 'rgba(15, 23, 42, 0.03)' : 'rgba(0, 0, 0, 0.24)',
+                    color: mutedTextCol,
+                  }}
+                >
+                  Powered by{' '}
+                  <a
+                    href="https://devans-iq.netlify.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold hover:underline"
+                    style={{
+                      color: isLightSurface ? appearance.primaryColor : appearance.secondaryColor,
+                    }}
+                  >
+                    DEVANS IQ
+                  </a>
+                </div>
+              )}
             </div>
           )}
 
@@ -574,9 +605,9 @@ export function ChatbotPreviewWidget({
           <button
             type="button"
             onClick={() => setWidgetOpen((v) => !v)}
-            className="flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
+            className="flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-xs font-semibold text-white shadow-xl transition-transform hover:-translate-y-0.5 hover:scale-[1.02] cursor-pointer"
             style={{
-              backgroundColor: appearance.primaryColor,
+              background: `linear-gradient(135deg, ${appearance.primaryColor}, ${appearance.secondaryColor})`,
             }}
           >
             <MessageSquare className="h-4 w-4" />

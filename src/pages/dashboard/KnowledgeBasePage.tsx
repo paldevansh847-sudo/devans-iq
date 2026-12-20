@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
@@ -43,6 +43,8 @@ const STATUS_BADGE: Record<
 export function KnowledgeBasePage() {
   const { workspace } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
+  const lastAutoResumeRef = useRef<Record<string, number>>({})
+  const [pollTickMs, setPollTickMs] = useState(() => Date.now())
   const initialBotFilter = searchParams.get('chatbotId') ?? 'all'
 
   const [section, setSection] = useState<PageSection>('sources')
@@ -127,13 +129,32 @@ export function KnowledgeBasePage() {
     Promise.resolve().then(() => loadData(false))
   }, [loadData])
 
-  // Auto-poll every 5s while any source is pending or processing
+  // Auto-poll every 4s while any source is pending or processing, and rescue expired leases
   useEffect(() => {
-    const hasActive = sources.some((s) => s.status === 'pending' || s.status === 'processing')
-    if (!hasActive) return
+    const activeSources = sources.filter(
+      (s) => s.status === 'pending' || s.status === 'processing',
+    )
+    if (activeSources.length === 0) return
+
     const timer = window.setInterval(() => {
+      const now = Date.now()
+      setPollTickMs(now)
+
+      if (supabase) {
+        for (const src of activeSources) {
+          const updatedAtMs = new Date(src.updated_at).getTime()
+          const lastAuto = lastAutoResumeRef.current[src.id] ?? 0
+          if (now - updatedAtMs > 65_000 && now - lastAuto > 65_000) {
+            lastAutoResumeRef.current[src.id] = now
+            void supabase.functions.invoke('knowledge-retry', {
+              body: { sourceId: src.id },
+            })
+          }
+        }
+      }
+
       loadData(true)
-    }, 5000)
+    }, 4000)
     return () => window.clearInterval(timer)
   }, [sources, loadData])
 
@@ -695,9 +716,12 @@ export function KnowledgeBasePage() {
                           >
                             {expanded ? 'Hide Details' : 'Details'}
                           </Button>
-                          {src.status === 'failed' && (
+                          {(src.status === 'failed' ||
+                            ((src.status === 'pending' || src.status === 'processing') &&
+                              pollTickMs - new Date(src.updated_at).getTime() > 20_000)) && (
                             <Button size="sm" variant="secondary" onClick={() => handleRetry(src)}>
-                              <RefreshCw className="h-3.5 w-3.5" /> Retry
+                              <RefreshCw className="h-3.5 w-3.5" />{' '}
+                              {src.status === 'failed' ? 'Retry' : 'Resume'}
                             </Button>
                           )}
                           <Button

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Bot, MessageSquare, RefreshCw } from 'lucide-react'
+import { FormattedChatText } from '@/components/FormattedChatText'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -222,9 +223,15 @@ export function ConversationsPage() {
                         {new Date(msg.created_at).toLocaleTimeString()}
                       </span>
                     </div>
-                    <p className="whitespace-pre-wrap leading-relaxed text-[#F8FAFC]">
-                      {msg.content}
-                    </p>
+                    {msg.role === 'user' ? (
+                      <p className="whitespace-pre-wrap leading-relaxed text-[#F8FAFC]">
+                        {msg.content}
+                      </p>
+                    ) : (
+                      <div className="text-[#F8FAFC]">
+                        <FormattedChatText text={msg.content} />
+                      </div>
+                    )}
                     {Array.isArray(msg.citations) && msg.citations.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {msg.citations.map((c, idx) => (

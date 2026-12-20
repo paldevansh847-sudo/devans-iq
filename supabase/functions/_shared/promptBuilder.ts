@@ -44,6 +44,16 @@ export function buildGroundedSystemPrompt(
     parts.push(`Strict Rules & Restrictions:\n${behaviour.rulesAndRestrictions.trim()}`)
   }
 
+  parts.push(
+    [
+      'Response Formatting Guidelines:',
+      '- Write clear, natural, human-friendly chat responses that are quick to scan in a compact chat window.',
+      '- Never use Markdown tables (| col | col |), raw HTML tags (<br>, <b>, etc.), or heavy ### textbook headers.',
+      '- When comparing concepts or listing key points, use short paragraphs or simple single-level bullet points (- Label: concise explanation) with clean spacing.',
+      '- Use **bold** sparingly only for short key terms or labels, and avoid robotic wall-of-text formatting.',
+    ].join('\n'),
+  )
+
   if (chunks.length > 0) {
     const formatted = chunks
       .map(

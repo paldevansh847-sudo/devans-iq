@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${serviceRoleKey}`,
       },
-      body: JSON.stringify({ batchSize: 3 }),
+      body: JSON.stringify({ defer: true, batchSize: 1 }),
     }).catch((err) => console.error('Failed to trigger ingest-worker:', err))
 
     const runtime = (globalThis as unknown as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })

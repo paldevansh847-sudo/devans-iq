@@ -14,6 +14,9 @@ const RefundPolicyPage = lazy(() =>
 const DataRetentionPage = lazy(() =>
   import('@/pages/legal/DataRetentionPage').then((m) => ({ default: m.DataRetentionPage })),
 )
+const CookiePolicyPage = lazy(() =>
+  import('@/pages/legal/CookiePolicyPage').then((m) => ({ default: m.CookiePolicyPage })),
+)
 const AddChatbotGuidePage = lazy(() =>
   import('@/pages/seo/AddChatbotGuidePage').then((m) => ({ default: m.AddChatbotGuidePage })),
 )
@@ -22,6 +25,9 @@ const EcommerceChatbotPage = lazy(() =>
 )
 const AgencyChatbotPage = lazy(() =>
   import('@/pages/seo/AgencyChatbotPage').then((m) => ({ default: m.AgencyChatbotPage })),
+)
+const LaunchPage = lazy(() =>
+  import('@/pages/LaunchPage').then((m) => ({ default: m.LaunchPage })),
 )
 
 const AuthShell = lazy(() => import('@/components/AuthShell').then((m) => ({ default: m.AuthShell })))
@@ -91,6 +97,7 @@ export function App() {
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/refund-policy" element={<RefundPolicyPage />} />
           <Route path="/data-retention" element={<DataRetentionPage />} />
+          <Route path="/cookie-policy" element={<CookiePolicyPage />} />
           <Route path="/guides/add-ai-chatbot-to-website" element={<AddChatbotGuidePage />} />
           <Route path="/use-cases/ecommerce-chatbot" element={<EcommerceChatbotPage />} />
           <Route path="/use-cases/agency-multi-tenant" element={<AgencyChatbotPage />} />
@@ -102,6 +109,7 @@ export function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/accept-invite" element={<AcceptInvitePage />} />
+            <Route path="/launch" element={<LaunchPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardLayout />}>

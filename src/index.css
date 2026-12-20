@@ -150,12 +150,62 @@
   animation: shimmer-border 5s ease infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@keyframes prompt-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-prompt-enter {
+  animation: prompt-enter 0.22s ease-out both;
+}
+
+.reveal-block {
+  opacity: 0;
+  transform: translate3d(var(--rv-x, 0px), var(--rv-y, 14px), 0) scale(var(--rv-scale, 1)) rotate(var(--rv-rot-start, 0deg));
+  transition:
+    opacity var(--rv-dur, 450ms) cubic-bezier(0.22, 1, 0.36, 1) var(--rv-delay, 0ms),
+    transform var(--rv-dur, 450ms) cubic-bezier(0.22, 1, 0.36, 1) var(--rv-delay, 0ms);
+}
+
+.reveal-block[data-visible='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotate(var(--rv-rot-end, 0deg));
+}
+
+@media (max-width: 767px) {
   .animate-hero-float,
   .animate-glow-breathe,
   .animate-float-card-a,
   .animate-float-card-b,
   .pro-shimmer-ring {
     animation: none !important;
+    will-change: auto;
+  }
+  .reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-float,
+  .animate-glow-breathe,
+  .animate-float-card-a,
+  .animate-float-card-b,
+  .animate-prompt-enter,
+  .pro-shimmer-ring {
+    animation: none !important;
+  }
+  .reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

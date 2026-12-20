@@ -83,8 +83,11 @@ export async function extractDocx(bytes: Uint8Array): Promise<string> {
   }
   const xml = await docFile.async('text')
   const withParagraphs = xml
-    .replace(/<\/w:p>/g, '\n')
-    .replace(/<w:tab\/>/g, ' ')
+    .replace(/<\/w:p>/g, '\n\n')
+    .replace(/<\/w:tr>/g, '\n')
+    .replace(/<\/w:tc>/g, ' ')
+    .replace(/<w:br[^>]*\/>/g, '\n')
+    .replace(/<w:tab\s*\/>/g, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')

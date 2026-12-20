@@ -8,6 +8,8 @@ interface PublicLegalLayoutProps {
   title: string
   subtitle: string
   lastUpdated: string
+  effectiveDate?: string
+  isDraft?: boolean
   children: ReactNode
 }
 
@@ -17,6 +19,8 @@ export function PublicLegalLayout({
   title,
   subtitle,
   lastUpdated,
+  effectiveDate,
+  isDraft = true,
   children,
 }: PublicLegalLayoutProps) {
   return (
@@ -40,30 +44,40 @@ export function PublicLegalLayout({
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div
-          role="note"
-          className="mb-8 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-            <div>
-              <strong className="font-semibold text-amber-100">
-                Draft Document — Legal Review Required Before Public Launch:
-              </strong>{' '}
-              This document accurately describes DEVANS IQ&apos;s implemented technical architecture,
-              but includes marked <code className="text-amber-100">[OWNER CONFIRMATION REQUIRED]</code>{' '}
-              placeholders and has not been formally reviewed by legal counsel. We strongly recommend
-              review by qualified Indian legal counsel prior to commercial publication.
+        {isDraft && (
+          <div
+            role="note"
+            className="mb-8 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <div>
+                <strong className="font-semibold text-amber-100">
+                  Draft Document — Legal Review Required Before Public Launch:
+                </strong>{' '}
+                This document accurately describes DEVANS IQ&apos;s implemented technical architecture,
+                but includes marked <code className="text-amber-100">[OWNER CONFIRMATION REQUIRED]</code>{' '}
+                placeholders and has not been formally reviewed by legal counsel. We strongly recommend
+                review by qualified Indian legal counsel prior to commercial publication.
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <header className="border-b border-white/[0.08] pb-6">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-[#94A3B8]">{subtitle}</p>
           <p className="mt-3 text-xs text-[#94A3B8]">
-            Draft status: Prepared {lastUpdated} • Effective date:{' '}
-            <span className="text-amber-300">[OWNER CONFIRMATION REQUIRED]</span>
+            {isDraft ? (
+              <>
+                Draft status: Prepared {lastUpdated} • Effective date:{' '}
+                <span className="text-amber-300">[OWNER CONFIRMATION REQUIRED]</span>
+              </>
+            ) : (
+              <>
+                Effective Date: {effectiveDate ?? lastUpdated} • Last Updated: {lastUpdated}
+              </>
+            )}
           </p>
         </header>
 
@@ -74,13 +88,18 @@ export function PublicLegalLayout({
 
       <footer className="mt-16 border-t border-white/[0.08] py-8">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-[#94A3B8] sm:px-6 lg:px-8">
-          <span>© {CURRENT_YEAR} DEVANS IQ. Draft pre-launch documentation.</span>
+          <span>
+            © {CURRENT_YEAR} DEVANS IQ.{isDraft ? ' Draft pre-launch documentation.' : ''}
+          </span>
           <nav className="flex flex-wrap gap-5" aria-label="Legal navigation">
             <Link to="/privacy" className="hover:text-[#F8FAFC]">
               Privacy Policy
             </Link>
             <Link to="/terms" className="hover:text-[#F8FAFC]">
               Terms of Service
+            </Link>
+            <Link to="/cookie-policy" className="hover:text-[#F8FAFC]">
+              Cookie Policy
             </Link>
             <Link to="/refund-policy" className="hover:text-[#F8FAFC]">
               Refund & Cancellation

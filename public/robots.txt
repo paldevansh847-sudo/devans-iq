@@ -6,6 +6,7 @@ Allow: /privacy
 Allow: /terms
 Allow: /refund-policy
 Allow: /data-retention
+Allow: /cookie-policy
 Allow: /login
 Allow: /signup
 Disallow: /dashboard/

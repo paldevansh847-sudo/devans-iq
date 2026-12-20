@@ -75,16 +75,18 @@ const ROUTES = [
   {
     route: '/privacy',
     title: 'Privacy Policy — DEVANS IQ',
-    description: 'Privacy Policy describing workspace, knowledge-base, and chatbot conversation handling on DEVANS IQ.',
-    h1: 'Privacy Policy (Draft)',
-    summary: 'Information collected, server-side AI processing, Supabase storage, and user rights.',
+    description:
+      'Privacy Policy explaining what information DEVANS IQ collects, how it uses and protects workspace, knowledge base, and chatbot data, and your privacy rights.',
+    h1: 'DEVANS IQ — Privacy Policy',
+    summary: 'Effective 19 December 2026: information collected, server-side AI processing via Groq & Supabase, and privacy rights.',
   },
   {
     route: '/terms',
-    title: 'Terms of Service — DEVANS IQ',
-    description: 'Terms of Service governing access to the DEVANS IQ multi-tenant AI chatbot SaaS platform.',
-    h1: 'Terms of Service (Draft)',
-    summary: 'Acceptable use, workspace ownership, quotas, and service terms.',
+    title: 'Terms and Conditions — DEVANS IQ',
+    description:
+      'Terms and Conditions governing access to and use of the DEVANS IQ website, multi-tenant workspaces, AI chatbots, embedded widgets, and platform services.',
+    h1: 'DEVANS IQ — Terms and Conditions',
+    summary: 'Effective 19 December 2026: acceptable use, workspace permissions, AI output disclaimers, and governing law in India.',
   },
   {
     route: '/refund-policy',
@@ -99,6 +101,14 @@ const ROUTES = [
     description: 'Data retention and deletion practices for DEVANS IQ workspaces, knowledge sources, and logs.',
     h1: 'Data Retention Policy (Draft)',
     summary: 'Retention of conversations, indexed chunks, audit logs, and workspace deletion.',
+  },
+  {
+    route: '/cookie-policy',
+    title: 'Cookie Policy — DEVANS IQ',
+    description:
+      'Cookie Policy explaining how DEVANS IQ uses essential cookies and browser storage to support authentication, security, preferences, and embedded widgets.',
+    h1: 'DEVANS IQ — Cookie Policy',
+    summary: 'Essential session storage, functional preferences, security mechanisms, and embedded chatbot notices.',
   },
   {
     route: '/accept-invite',
@@ -122,6 +132,14 @@ const ROUTES = [
     description: 'Set a new password for your DEVANS IQ account.',
     h1: 'Reset Password',
     summary: 'Complete your password reset securely.',
+    noindex: true,
+  },
+  {
+    route: '/launch',
+    title: 'DEVANS IQ — Launch Control',
+    description: 'Restricted launch status route.',
+    h1: 'DEVANS IQ',
+    summary: 'Restricted launch administration route.',
     noindex: true,
   },
 ]
@@ -161,13 +179,19 @@ function buildPageHtml(entry) {
   if (entry.noindex) {
     html = html.replace('</head>', '    <meta name="robots" content="noindex, nofollow" />\n  </head>')
   }
+  if (entry.route === '/') {
+    html = html.replace(
+      '</head>',
+      '    <link rel="preload" as="image" type="image/webp" href="/images/hero-hand.webp" fetchpriority="high" />\n  </head>',
+    )
+  }
 
   const linksHtml = entry.links
     ? `<ul>${entry.links.map((l) => `<li><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></li>`).join('')}</ul>`
     : `<p><a href="/">DEVANS IQ Home</a> | <a href="/signup">Start Free</a></p>`
 
-  // Pre-hydration semantic shell inside #root (replaced by React on mount; readable by crawlers)
-  const fallbackMarkup = `<div id="root"><main style="max-width:760px;margin:48px auto;padding:0 20px;font-family:Inter,sans-serif;color:#F8FAFC"><h1>${escapeHtml(entry.h1)}</h1><p>${escapeHtml(entry.summary)}</p>${linksHtml}</main></div>`
+  // Pre-hydration semantic shell matching min-h-screen to avoid CLS when React mounts
+  const fallbackMarkup = `<div id="root"><main style="min-height:100vh;max-width:760px;margin:0 auto;padding:48px 20px;font-family:Inter,system-ui,sans-serif;color:#F8FAFC"><h1>${escapeHtml(entry.h1)}</h1><p>${escapeHtml(entry.summary)}</p>${linksHtml}</main></div>`
   html = html.replace('<div id="root"></div>', fallbackMarkup)
   return html
 }

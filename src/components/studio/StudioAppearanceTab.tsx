@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { Upload } from 'lucide-react'
+import { MessageSquare, Upload } from 'lucide-react'
 import { AvatarIcon } from '@/components/studio/ChatbotPreviewWidget'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -287,6 +287,71 @@ export function StudioAppearanceTab({
             />
           </div>
 
+          {/* Launcher Button Text & Live Preview */}
+          <div className="rounded-xl border border-white/[0.08] bg-[#080D18] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-[220px] flex-1 space-y-2">
+                <Label htmlFor="app-launcher-label">
+                  Floating Launcher Text{' '}
+                  <span className="text-xs font-normal text-[#94A3B8]">
+                    (replaces &ldquo;Chat with us&rdquo;)
+                  </span>
+                </Label>
+                <Input
+                  id="app-launcher-label"
+                  maxLength={30}
+                  placeholder="e.g. Need help?"
+                  value={appearance.launcherLabel}
+                  onChange={(e) =>
+                    onChange({
+                      ...appearance,
+                      launcherStyle: 'pill',
+                      launcherLabel: e.target.value,
+                    })
+                  }
+                />
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] text-[#94A3B8]">Quick presets:</span>
+                  {['Chat with us', 'Need help?', 'Ask AI', 'Live Support'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...appearance,
+                          launcherStyle: 'pill',
+                          launcherLabel: preset,
+                        })
+                      }
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                        appearance.launcherLabel === preset && appearance.launcherStyle === 'pill'
+                          ? 'border-[#7C5CFC] bg-[#7C5CFC]/20 text-[#F8FAFC]'
+                          : 'border-white/10 text-[#94A3B8] hover:text-[#F8FAFC]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col items-end gap-1.5">
+                <span className="text-[11px] text-[#94A3B8]">Button Preview</span>
+                <div
+                  className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
+                  style={{
+                    background: `linear-gradient(135deg, ${appearance.primaryColor}, ${appearance.secondaryColor})`,
+                  }}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  {appearance.launcherStyle === 'pill' && (
+                    <span>{appearance.launcherLabel || 'Chat with us'}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2">
               <Label htmlFor="app-pos">Widget Position</Label>
@@ -344,32 +409,18 @@ export function StudioAppearanceTab({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {appearance.launcherStyle === 'pill' && (
-              <div className="space-y-2">
-                <Label htmlFor="app-launcher-label">Launcher Label</Label>
-                <Input
-                  id="app-launcher-label"
-                  maxLength={30}
-                  value={appearance.launcherLabel}
-                  onChange={(e) => update('launcherLabel', e.target.value)}
-                />
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="app-radius">Corner Style</Label>
-              <select
-                id="app-radius"
-                value={appearance.borderRadius}
-                onChange={(e) => update('borderRadius', e.target.value as BorderRadiusStyle)}
-                className="flex h-10 w-full rounded-lg border border-white/10 bg-[#080D18] px-3 text-sm text-[#F8FAFC]"
-              >
-                <option value="sharp">Sharp</option>
-                <option value="rounded">Rounded</option>
-                <option value="pill">Soft Pill</option>
-              </select>
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="app-radius">Corner Style</Label>
+            <select
+              id="app-radius"
+              value={appearance.borderRadius}
+              onChange={(e) => update('borderRadius', e.target.value as BorderRadiusStyle)}
+              className="flex h-10 w-full max-w-xs rounded-lg border border-white/10 bg-[#080D18] px-3 text-sm text-[#F8FAFC]"
+            >
+              <option value="sharp">Sharp</option>
+              <option value="rounded">Rounded</option>
+              <option value="pill">Soft Pill</option>
+            </select>
           </div>
 
           <label className="flex items-center gap-2.5 pt-2 text-sm text-[#F8FAFC] cursor-pointer">

@@ -125,6 +125,9 @@ export function SeoArticleLayout({
             <Link to="/terms" className="hover:text-[#F8FAFC]">
               Terms
             </Link>
+            <Link to="/cookie-policy" className="hover:text-[#F8FAFC]">
+              Cookies
+            </Link>
           </div>
         </div>
       </footer>

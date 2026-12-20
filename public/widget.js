@@ -36,6 +36,108 @@
       .replace(/'/g, '&#39;');
   }
 
+  function formatInlineHtml(escaped) {
+    return escaped
+      .replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_m, label, url) {
+        var valid = safeUrl(url.replace(/&amp;/g, '&'));
+        if (!valid) return label;
+        return '<a class="md-link" href="' + escapeHtml(valid) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+      });
+  }
+
+  function isTableRow(line) {
+    var t = line.trim();
+    return t.indexOf('|') === 0 && t.lastIndexOf('|') === t.length - 1 && t.length > 2;
+  }
+
+  function isTableDivider(line) {
+    return /^\|(?:\s*:?-+:?\s*\|)+$/.test(line.trim());
+  }
+
+  function splitCells(line) {
+    return line.trim().slice(1, -1).split('|').map(function (c) { return c.trim(); });
+  }
+
+  function formatBotHtml(rawText) {
+    var normalized = String(rawText || '').replace(/<br\s*\/?>/gi, '\n').replace(/\r\n?/g, '\n');
+    var lines = normalized.split('\n');
+    var out = [];
+    var i = 0;
+
+    while (i < lines.length) {
+      var trimmed = lines[i].trim();
+      if (!trimmed) { i++; continue; }
+
+      if (isTableRow(trimmed) && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
+        var headers = splitCells(trimmed);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && isTableRow(lines[i])) {
+          rows.push(splitCells(lines[i]));
+          i++;
+        }
+        var tbl = '<div class="md-tbl-wrap"><table class="md-tbl"><thead><tr>';
+        for (var h = 0; h < headers.length; h++) {
+          tbl += '<th>' + formatInlineHtml(escapeHtml(headers[h])) + '</th>';
+        }
+        tbl += '</tr></thead><tbody>';
+        for (var r = 0; r < rows.length; r++) {
+          tbl += '<tr>';
+          for (var c = 0; c < headers.length; c++) {
+            tbl += '<td>' + formatInlineHtml(escapeHtml(rows[r][c] || '')) + '</td>';
+          }
+          tbl += '</tr>';
+        }
+        tbl += '</tbody></table></div>';
+        out.push(tbl);
+        continue;
+      }
+
+      var hMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+      if (hMatch) {
+        out.push('<div class="md-h">' + formatInlineHtml(escapeHtml(hMatch[1])) + '</div>');
+        i++;
+        continue;
+      }
+
+      if (/^[-*\u2022]\s+/.test(trimmed)) {
+        var ul = '<ul class="md-list">';
+        while (i < lines.length && /^\s*[-*\u2022]\s+/.test(lines[i])) {
+          ul += '<li>' + formatInlineHtml(escapeHtml(lines[i].replace(/^\s*[-*\u2022]\s+/, '').trim())) + '</li>';
+          i++;
+        }
+        ul += '</ul>';
+        out.push(ul);
+        continue;
+      }
+
+      if (/^\d+\.\s+/.test(trimmed)) {
+        var ol = '<ol class="md-list">';
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          ol += '<li>' + formatInlineHtml(escapeHtml(lines[i].replace(/^\s*\d+\.\s+/, '').trim())) + '</li>';
+          i++;
+        }
+        ol += '</ol>';
+        out.push(ol);
+        continue;
+      }
+
+      var para = [];
+      while (i < lines.length) {
+        var cur = lines[i].trim();
+        if (!cur || /^#{1,4}\s+/.test(cur) || /^[-*\u2022]\s+/.test(cur) || /^\d+\.\s+/.test(cur) || isTableRow(cur)) break;
+        para.push(formatInlineHtml(escapeHtml(cur)));
+        i++;
+      }
+      out.push('<p class="md-p">' + para.join('<br />') + '</p>');
+    }
+
+    return out.join('');
+  }
+
   function safeUrl(url) {
     if (!url) return null;
     try {
@@ -86,7 +188,14 @@
     host.style.bottom = '20px';
     host.style[posSide] = '20px';
     host.style.zIndex = '2147483000';
-    document.body.appendChild(host);
+    function mountHost() {
+      document.body.appendChild(host);
+    }
+    if (document.body) {
+      mountHost();
+    } else {
+      document.addEventListener('DOMContentLoaded', mountHost, { once: true });
+    }
 
     var shadow = host.attachShadow({ mode: 'open' });
 
@@ -110,32 +219,53 @@
       radiusPx +
       ';box-shadow:0 20px 50px rgba(0,0,0,0.45);display:none;flex-direction:column;overflow:hidden;opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease;}' +
       '.panel.open{display:flex;opacity:1;transform:translateY(0);}' +
-      '.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;color:#fff;background:linear-gradient(135deg,' +
+      '.hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;color:#fff;background:linear-gradient(135deg,' +
       primary +
       ',' +
       secondary +
-      ');}' +
+      ');box-shadow:0 4px 16px rgba(0,0,0,0.16);}' +
       '.hdr-left{display:flex;align-items:center;gap:10px;min-width:0;}' +
-      '.avatar{width:32px;height:32px;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.22);color:#fff;flex-shrink:0;font-weight:700;font-size:13px;}' +
-      '.title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-      '.sub{font-size:11px;opacity:.85;}' +
-      '.brand-link{color:inherit;text-decoration:none;}' +
-      '.brand-link:hover{text-decoration:underline;}' +
-      '.close-btn{background:transparent;border:none;color:#fff;cursor:pointer;padding:4px 6px;border-radius:6px;font-size:18px;line-height:1;}' +
-      '.close-btn:hover{background:rgba(0,0,0,0.16);}' +
-      '.feed{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5;}' +
+      '.avatar{width:34px;height:34px;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.24);border:1px solid rgba(255,255,255,0.22);color:#fff;flex-shrink:0;font-weight:700;font-size:13px;}' +
+      '.title{font-size:14px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+      '.sub{display:flex;align-items:center;gap:5px;font-size:11px;opacity:.9;margin-top:1px;}' +
+      '.status-dot{width:6px;height:6px;border-radius:999px;background:#34d399;box-shadow:0 0 6px rgba(52,211,153,0.8);display:inline-block;}' +
+      '.close-btn{background:rgba(255,255,255,0.12);border:none;color:#fff;cursor:pointer;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:18px;line-height:1;transition:background .15s ease;}' +
+      '.close-btn:hover{background:rgba(0,0,0,0.24);}' +
+      '.feed{flex:1;overflow-y:auto;padding:15px 14px;display:flex;flex-direction:column;gap:11px;font-size:13px;line-height:1.5;}' +
+      '.feed::-webkit-scrollbar{width:5px;}' +
+      '.feed::-webkit-scrollbar-thumb{background:' + borderCol + ';border-radius:999px;}' +
       '.row{display:flex;flex-direction:column;max-width:85%;}' +
       '.row.user{align-self:flex-end;align-items:flex-end;}' +
       '.row.bot{align-self:flex-start;align-items:flex-start;}' +
       '.bubble{padding:9px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;}' +
+      '.row.bot .bubble.md{white-space:normal;}' +
+      '.md-p{margin:0 0 7px 0;line-height:1.5;}' +
+      '.md-p:last-child,.md-list:last-child,.md-tbl-wrap:last-child,.md-h:last-child{margin-bottom:0;}' +
+      '.md-h{font-weight:600;font-size:13px;margin:2px 0 6px 0;}' +
+      '.md-list{margin:0 0 7px 0;padding-left:18px;line-height:1.5;}' +
+      '.md-list li{margin:3px 0;}' +
+      '.md-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:rgba(0,0,0,0.22);padding:1px 4px;border-radius:4px;}' +
+      '.md-link{color:inherit;text-decoration:underline;text-underline-offset:2px;}' +
+      '.md-tbl-wrap{overflow-x:auto;margin:4px 0 7px 0;border:1px solid ' + borderCol + ';border-radius:8px;}' +
+      '.md-tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:left;}' +
+      '.md-tbl th,.md-tbl td{padding:5px 8px;border-bottom:1px solid ' + borderCol + ';vertical-align:top;}' +
+      '.md-tbl th{font-weight:600;background:rgba(0,0,0,0.16);}' +
+      '.md-tbl tr:last-child td{border-bottom:none;}' +
       '.row.user .bubble{background:' +
       primary +
-      ';color:#fff;border-bottom-right-radius:4px;}' +
+      ';color:#fff;border-bottom-right-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,0.18);}' +
       '.row.bot .bubble{background:' +
       bubbleBg +
       ';color:' +
       textCol +
+      ';border:1px solid ' +
+      borderCol +
       ';border-bottom-left-radius:4px;}' +
+      '.typing{display:inline-flex;align-items:center;gap:4px;padding:3px 2px;}' +
+      '.typing i{width:5px;height:5px;border-radius:999px;background:currentColor;opacity:.45;animation:diqPulse 1.1s infinite ease-in-out;}' +
+      '.typing i:nth-child(2){animation-delay:.18s;}' +
+      '.typing i:nth-child(3){animation-delay:.36s;}' +
+      '@keyframes diqPulse{0%,80%,100%{opacity:.35;transform:scale(.85);}40%{opacity:1;transform:scale(1.1);}}' +
       '.cites{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}' +
       '.cite{font-size:10px;color:' +
       mutedCol +
@@ -153,23 +283,39 @@
       '.retry-btn{background:transparent;border:1px solid currentColor;color:inherit;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;}' +
       '.form{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid ' +
       borderCol +
+      ';background:' +
+      (isLight ? 'rgba(15,23,42,0.02)' : 'rgba(255,255,255,0.02)') +
       ';}' +
       '.input{flex:1;background:transparent;border:none;outline:none;color:' +
       textCol +
-      ';font-size:13px;}' +
+      ';font-size:13px;padding:4px 2px;}' +
       '.input::placeholder{color:' +
       mutedCol +
       ';}' +
       '.send-btn{background:' +
       primary +
-      ';color:#fff;border:none;border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}' +
+      ';color:#fff;border:none;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .12s ease,opacity .15s ease;}' +
+      '.send-btn:hover:not(:disabled){transform:translateY(-1px);}' +
       '.send-btn:disabled{opacity:.5;cursor:not-allowed;}' +
-      '.launcher{display:flex;align-items:center;gap:8px;background:' +
+      '.brand-footer{border-top:1px solid ' +
+      borderCol +
+      ';background:' +
+      (isLight ? 'rgba(15,23,42,0.03)' : 'rgba(0,0,0,0.24)') +
+      ';padding:7px 12px;text-align:center;font-size:11px;color:' +
+      mutedCol +
+      ';letter-spacing:0.01em;}' +
+      '.brand-link{color:' +
+      (isLight ? primary : secondary) +
+      ';font-weight:600;text-decoration:none;transition:opacity .15s ease;}' +
+      '.brand-link:hover{text-decoration:underline;opacity:.9;}' +
+      '.launcher{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,' +
       primary +
-      ';color:#fff;border:none;border-radius:999px;padding:' +
+      ',' +
+      secondary +
+      ');color:#fff;border:1px solid rgba(255,255,255,0.18);border-radius:999px;padding:' +
       (a.launcherStyle === 'icon' ? '13px' : '11px 18px') +
-      ';font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,0.35);transition:transform .15s ease;}' +
-      '.launcher:hover{transform:scale(1.03);}' +
+      ';font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,0.38);transition:transform .16s ease,box-shadow .16s ease;}' +
+      '.launcher:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 16px 34px rgba(0,0,0,0.45);}' +
       '@media (max-width:480px){.panel{height:min(520px,calc(100vh - 96px));}}';
 
     var avatarHtml =
@@ -190,11 +336,7 @@
       '        <div class="title">' +
       escapeHtml(a.headerTitle || 'AI Assistant') +
       '</div>' +
-      '        <div class="sub">' +
-      (showBranding
-        ? '<a class="brand-link" href="https://devans-iq.netlify.app/?utm_source=widget&amp;utm_medium=powered_by" target="_blank" rel="noopener noreferrer">Powered by DEVANS IQ</a>'
-        : 'Online') +
-      '</div>' +
+      '        <div class="sub"><span class="status-dot" aria-hidden="true"></span><span>Online</span></div>' +
       '      </div>' +
       '    </div>' +
       '    <button type="button" class="close-btn" aria-label="Close chat">&times;</button>' +
@@ -204,11 +346,16 @@
       '    <input class="input" type="text" maxlength="2000" placeholder="' +
       escapeHtml(a.inputPlaceholder || 'Type your message...') +
       '" aria-label="Message input" />' +
-      '    <button type="submit" class="send-btn" aria-label="Send message">&#10148;</button>' +
+      '    <button type="submit" class="send-btn" aria-label="Send message"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg></button>' +
       '  </form>' +
+      (showBranding
+        ? '  <footer class="brand-footer">Powered by <a class="brand-link" href="https://devans-iq.netlify.app/?utm_source=widget&amp;utm_medium=powered_by" target="_blank" rel="noopener noreferrer">DEVANS IQ</a></footer>'
+        : '') +
       '</section>' +
-      '<button type="button" class="launcher" aria-label="Open chat widget">' +
-      '  <span aria-hidden="true">&#128172;</span>' +
+      '<button type="button" class="launcher" aria-label="' +
+      escapeHtml(a.launcherStyle === 'icon' ? (a.headerTitle || 'Open chat') : (a.launcherLabel || 'Chat with us')) +
+      '">' +
+      '  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
       (a.launcherStyle === 'icon' ? '' : '<span>' + escapeHtml(a.launcherLabel || 'Chat with us') + '</span>') +
       '</button>';
 
@@ -235,7 +382,14 @@
       row.className = 'row ' + (role === 'user' ? 'user' : 'bot');
       var bubble = document.createElement('div');
       bubble.className = 'bubble';
-      bubble.textContent = text;
+      if (role === 'user') {
+        bubble.textContent = text;
+      } else {
+        bubble.classList.add('md');
+        bubble.innerHTML = text
+          ? formatBotHtml(text)
+          : '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>';
+      }
       row.appendChild(bubble);
 
       var citesDiv = document.createElement('div');
@@ -341,7 +495,7 @@
       busy = true;
       sendBtn.disabled = true;
 
-      var botNode = addBubble('bot', '...');
+      var botNode = addBubble('bot', '');
       var streamedText = '';
       var latestCitations = [];
 
@@ -387,7 +541,7 @@
                 latestCitations = evt.citations;
               } else if (evt.type === 'delta' && evt.text) {
                 streamedText += evt.text;
-                botNode.bubble.textContent = streamedText;
+                botNode.bubble.innerHTML = formatBotHtml(streamedText);
                 feed.scrollTop = feed.scrollHeight;
               } else if (evt.type === 'done') {
                 if (evt.conversationId) conversationId = evt.conversationId;
@@ -436,11 +590,22 @@
 
   fetch(apiBase + '/widget-config?chatbotId=' + encodeURIComponent(chatbotId))
     .then(function (r) {
-      if (!r.ok) return null;
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (err) {
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('[DEVANS IQ Widget]', r.status, (err && err.error) || 'Widget failed to load.');
+          }
+          return null;
+        });
+      }
       return r.json();
     })
     .then(function (cfg) {
       if (cfg && cfg.appearance) initWidget(cfg);
     })
-    .catch(function () {});
+    .catch(function (err) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[DEVANS IQ Widget] Network error:', err);
+      }
+    });
 })();

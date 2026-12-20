@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Link } from 'react-router-dom'
 import {
-  AnimatePresence,
-  MotionConfig,
-  motion,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion'
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
+import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   Bot,
   Check,
   ChevronDown,
+  Clock,
   Code2,
   Copy,
   Database,
@@ -23,6 +22,7 @@ import {
   Globe,
   Menu,
   MessageSquare,
+  Play,
   Search,
   Settings,
   Sparkles,
@@ -31,6 +31,11 @@ import {
 } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
 import {
+  fetchPublicLaunchState,
+  formatRemainingHms,
+  type PublicLaunchState,
+} from '@/lib/launch'
+import {
   fetchPublicPlanDefinitions,
   formatInrFromPaise,
   formatStorageAllowance,
@@ -38,6 +43,10 @@ import {
 } from '@/lib/pricing'
 import { usePageMeta } from '@/lib/seo'
 import type { PlanDefinition } from '@/types/business'
+
+const LaunchAnimation = lazy(() =>
+  import('@/components/launch/LaunchAnimation').then((m) => ({ default: m.LaunchAnimation })),
+)
 
 const mobileSuggestions = [
   {
@@ -116,31 +125,107 @@ const EMBED_SNIPPET = `<script
   defer>
 </script>`
 
-const HERO_CHARS = 'DEVANS IQ'.split('')
 const CURRENT_YEAR = new Date().getFullYear()
 
-function AssembleWords({ text, delayBase = 0 }: { text: string; delayBase?: number }) {
-  const words = text.split(' ')
+interface RevealProps {
+  children: ReactNode
+  className?: string
+  delayMs?: number
+  durationMs?: number
+  x?: number
+  y?: number
+  scale?: number
+  rotStart?: number
+  rotEnd?: number
+  as?: 'div' | 'p' | 'span'
+  ariaHidden?: boolean
+}
+
+const revealCallbacks = new WeakMap<Element, () => void>()
+let sharedRevealObserver: IntersectionObserver | null = null
+
+function getSharedRevealObserver(): IntersectionObserver {
+  if (!sharedRevealObserver) {
+    sharedRevealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const cb = revealCallbacks.get(entry.target)
+            if (cb) {
+              cb()
+              revealCallbacks.delete(entry.target)
+            }
+            sharedRevealObserver?.unobserve(entry.target)
+          }
+        }
+      },
+      { threshold: 0.14 },
+    )
+  }
+  return sharedRevealObserver
+}
+
+function Reveal({
+  children,
+  className = '',
+  delayMs = 0,
+  durationMs = 450,
+  x = 0,
+  y = 14,
+  scale = 1,
+  rotStart = 0,
+  rotEnd = 0,
+  as = 'div',
+  ariaHidden,
+}: RevealProps) {
+  const ref = useRef<HTMLDivElement & HTMLParagraphElement & HTMLSpanElement>(null)
+  const [visible, setVisible] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+  )
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || visible) return
+    const obs = getSharedRevealObserver()
+    revealCallbacks.set(el, () => setVisible(true))
+    obs.observe(el)
+    return () => {
+      revealCallbacks.delete(el)
+      obs.unobserve(el)
+    }
+  }, [visible])
+
+  const style = {
+    '--rv-x': `${x}px`,
+    '--rv-y': `${y}px`,
+    '--rv-scale': String(scale),
+    '--rv-rot-start': `${rotStart}deg`,
+    '--rv-rot-end': `${rotEnd}deg`,
+    '--rv-delay': `${delayMs}ms`,
+    '--rv-dur': `${durationMs}ms`,
+  } as CSSProperties
+
+  const Tag = as
   return (
-    <>
-      {words.map((word, idx) => (
-        <motion.span
-          key={`${word}-${idx}`}
-          className="inline-block"
-          initial={{ opacity: 0, y: 14, scale: 0.96 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{
-            duration: 0.42,
-            delay: delayBase + idx * 0.045,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-        >
-          {word}
-          {idx < words.length - 1 ? '\u00A0' : ''}
-        </motion.span>
-      ))}
-    </>
+    <Tag
+      ref={ref}
+      aria-hidden={ariaHidden}
+      data-visible={visible ? 'true' : 'false'}
+      style={style}
+      className={`reveal-block ${className}`}
+    >
+      {children}
+    </Tag>
+  )
+}
+
+function AssembleWords({ text, delayBase = 0 }: { text: string; delayBase?: number }) {
+  return (
+    <Reveal as="span" className="inline-block" y={10} delayMs={Math.round(delayBase * 1000)} durationMs={360}>
+      {text}
+    </Reveal>
   )
 }
 
@@ -152,7 +237,11 @@ export function LandingPage() {
     canonicalPath: '/',
   })
 
-  const prefersReducedMotion = useReducedMotion()
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  )
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileChipIdx, setMobileChipIdx] = useState(0)
   const [activePromptIdx, setActivePromptIdx] = useState(0)
@@ -163,6 +252,121 @@ export function LandingPage() {
   const [studioView, setStudioView] = useState<'preview' | 'snippet'>('preview')
   const [copied, setCopied] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [launchState, setLaunchState] = useState<PublicLaunchState | null>(null)
+  const [launchFetchedPerfMs, setLaunchFetchedPerfMs] = useState(0)
+  const [countdownSec, setCountdownSec] = useState<number | null>(null)
+  const [bannerDismissed, setBannerDismissed] = useState(false)
+  const [showLaunchOverlay, setShowLaunchOverlay] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    const syncLaunch = async () => {
+      const { state, fetchedAtPerfMs } = await fetchPublicLaunchState()
+      if (!active || !state) return
+      setLaunchState(state)
+      setLaunchFetchedPerfMs(fetchedAtPerfMs)
+      if (state.phase === 'prelaunch') {
+        const rem = Math.max(
+          0,
+          Math.floor((Date.parse(state.launchAtUtc) - Date.parse(state.serverNowUtc)) / 1000),
+        )
+        setCountdownSec(rem)
+      } else {
+        setCountdownSec(null)
+      }
+      if (state.phase === 'launched' && state.showLiveExperience) {
+        try {
+          if (!window.sessionStorage.getItem('devans_iq_official_launch_seen_v1')) {
+            window.sessionStorage.setItem('devans_iq_official_launch_seen_v1', '1')
+            setShowLaunchOverlay(true)
+          }
+        } catch {
+          setShowLaunchOverlay(true)
+        }
+      }
+    }
+    void syncLaunch()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!launchState) return
+
+    // While waiting before 18:50 IST, schedule exact handoff at 18:50 IST
+    if (launchState.phase === 'scheduled') {
+      const waitMs = Math.max(
+        1000,
+        Date.parse(launchState.prelaunchAtUtc) -
+          Date.parse(launchState.serverNowUtc) -
+          (performance.now() - launchFetchedPerfMs),
+      )
+      const timer = window.setTimeout(() => {
+        void fetchPublicLaunchState().then(({ state, fetchedAtPerfMs }) => {
+          if (!state) return
+          setLaunchState(state)
+          setLaunchFetchedPerfMs(fetchedAtPerfMs)
+          setBannerDismissed(false)
+          if (state.phase === 'prelaunch') {
+            setCountdownSec(
+              Math.max(
+                0,
+                Math.floor((Date.parse(state.launchAtUtc) - Date.parse(state.serverNowUtc)) / 1000),
+              ),
+            )
+          } else if (state.phase === 'launched' && state.showLiveExperience) {
+            try {
+              if (!window.sessionStorage.getItem('devans_iq_official_launch_seen_v1')) {
+                window.sessionStorage.setItem('devans_iq_official_launch_seen_v1', '1')
+                setShowLaunchOverlay(true)
+              }
+            } catch {
+              setShowLaunchOverlay(true)
+            }
+          }
+        })
+      }, Math.min(waitMs, 2_147_483_647))
+      return () => window.clearTimeout(timer)
+    }
+
+    if (launchState.phase !== 'prelaunch') return
+    const timer = window.setInterval(() => {
+      const elapsedSec = Math.floor((performance.now() - launchFetchedPerfMs) / 1000)
+      const baseRem = Math.floor(
+        (Date.parse(launchState.launchAtUtc) - Date.parse(launchState.serverNowUtc)) / 1000,
+      )
+      const nextRem = Math.max(0, baseRem - elapsedSec)
+      setCountdownSec(nextRem)
+      if (nextRem === 0) {
+        window.clearInterval(timer)
+        void fetchPublicLaunchState().then(({ state, fetchedAtPerfMs }) => {
+          if (!state) return
+          setLaunchState(state)
+          setLaunchFetchedPerfMs(fetchedAtPerfMs)
+          setBannerDismissed(false)
+          if (state.phase === 'launched' && state.showLiveExperience) {
+            try {
+              if (!window.sessionStorage.getItem('devans_iq_official_launch_seen_v1')) {
+                window.sessionStorage.setItem('devans_iq_official_launch_seen_v1', '1')
+                setShowLaunchOverlay(true)
+              }
+            } catch {
+              setShowLaunchOverlay(true)
+            }
+          }
+        })
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [launchState, launchFetchedPerfMs])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setPrefersReducedMotion(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   const loadPublicPlans = () => {
     setPlansLoading(true)
@@ -197,30 +401,41 @@ export function LandingPage() {
     }
   }, [])
 
-  // Hero mouse parallax (zero React re-renders)
-  const mouseX = useMotionValue(0)
-  const mouseY = useMotionValue(0)
-  const handShiftX = useSpring(useTransform(mouseX, [-1, 1], [-8, 8]), { stiffness: 160, damping: 24 })
-  const handShiftY = useSpring(useTransform(mouseY, [-1, 1], [-8, 8]), { stiffness: 160, damping: 24 })
-  const handTilt = useSpring(useTransform(mouseX, [-1, 1], [-2, 2]), { stiffness: 160, damping: 24 })
+  // Hero mouse parallax via ref transform (zero React re-renders, zero Framer runtime)
+  const heroHandRef = useRef<HTMLDivElement>(null)
 
   const handleHeroMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return
+    if (prefersReducedMotion || !heroHandRef.current) return
     const rect = e.currentTarget.getBoundingClientRect()
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1
-    mouseX.set(Math.max(-1, Math.min(1, nx)))
-    mouseY.set(Math.max(-1, Math.min(1, ny)))
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1))
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1))
+    heroHandRef.current.style.transform = `translate3d(${(nx * 8).toFixed(2)}px, ${(ny * 8).toFixed(2)}px, 0) rotate(${(nx * 2).toFixed(2)}deg)`
   }
 
   const handleHeroMouseLeave = () => {
-    mouseX.set(0)
-    mouseY.set(0)
+    if (heroHandRef.current) {
+      heroHandRef.current.style.transform = 'translate3d(0px, 0px, 0) rotate(0deg)'
+    }
   }
 
   // Mobile Phone Live Streaming Simulation on scroll-in or chip switch
   const phoneRef = useRef<HTMLDivElement>(null)
-  const phoneInView = useInView(phoneRef, { once: true, amount: 0.3 })
+  const [phoneInView, setPhoneInView] = useState(false)
+  useEffect(() => {
+    const el = phoneRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setPhoneInView(true)
+          obs.disconnect()
+        }
+      },
+      { threshold: 0.3 },
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
   const currentMobile = mobileSuggestions[mobileChipIdx]
   const mobileWords = currentMobile.answer.split(' ')
   const [chatState, setChatState] = useState<{
@@ -270,21 +485,37 @@ export function LandingPage() {
       ? chatState.count
       : 0
 
-  // Global scroll progress indicator
-  const { scrollYProgress: pageScrollProgress } = useScroll()
-  const scrollBarScaleX = useSpring(pageScrollProgress, {
-    stiffness: 260,
-    damping: 30,
-    restDelta: 0.001,
-  })
-
-  // Studio Desktop Window Scroll Perspective Flatten (6deg -> 0deg)
+  // Lightweight passive rAF scroll progress bar & desktop Studio tilt (no forced mobile reflow)
+  const scrollBarRef = useRef<HTMLDivElement>(null)
   const studioWindowRef = useRef<HTMLDivElement>(null)
-  const { scrollYProgress: studioProgress } = useScroll({
-    target: studioWindowRef,
-    offset: ['start end', 'center center'],
-  })
-  const studioRotateX = useTransform(studioProgress, [0, 1], [6, 0])
+  const studioCardRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (prefersReducedMotion) return
+    let rafId = 0
+    const updateScroll = () => {
+      rafId = 0
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll))
+      if (scrollBarRef.current) {
+        scrollBarRef.current.style.transform = `scaleX(${ratio})`
+      }
+      if (studioCardRef.current && studioWindowRef.current && window.innerWidth >= 1024) {
+        const rect = studioWindowRef.current.getBoundingClientRect()
+        const progress = Math.max(0, Math.min(1, (window.innerHeight - rect.top) / (window.innerHeight * 0.65)))
+        const deg = (1 - progress) * 6
+        studioCardRef.current.style.transform = `rotateX(${deg.toFixed(2)}deg)`
+      }
+    }
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateScroll)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [prefersReducedMotion])
 
   const currentPrompt = advancedCards[activePromptIdx]
 
@@ -306,12 +537,78 @@ export function LandingPage() {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#04060B] text-[#F8FAFC] selection:bg-[#22D3EE]/30">
+      {showLaunchOverlay && (
+        <Suspense fallback={null}>
+          <LaunchAnimation
+            open={showLaunchOverlay}
+            mode="public"
+            onClose={() => setShowLaunchOverlay(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* Server-synchronized Pre-Launch (16:50–19:00 IST) / Official Live (>= 19:00 IST) Announcement */}
+      {!bannerDismissed && launchState && (launchState.showPrelaunchBanner || launchState.showLiveAnnouncement) && (
+        <aside
+          aria-live="polite"
+          className="fixed inset-x-3 bottom-4 z-40 mx-auto max-w-2xl rounded-2xl border border-[#22D3EE]/35 bg-[#080D18]/92 px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:px-5"
+        >
+          <div className="flex items-center justify-between gap-3">
+            {launchState.showPrelaunchBanner ? (
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#22D3EE] uppercase sm:text-sm">
+                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                    <span>WE ARE GOING LIVE AT 19:00 IST — IN 10 MINUTES.</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#94A3B8] sm:text-xs">
+                    A new era of intelligent conversations begins shortly. Stay on this page for the live reveal.
+                  </p>
+                </div>
+                {countdownSec !== null && (
+                  <div className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 font-mono text-xs font-semibold text-[#F8FAFC]">
+                    T-{formatRemainingHms(countdownSec)}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-emerald-300 uppercase sm:text-sm">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                    <span>WE ARE LIVE — DEVANS IQ IS OFFICIALLY LIVE.</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#94A3B8] sm:text-xs">
+                    Intelligence Behind Every Conversation.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLaunchOverlay(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7C5CFC] to-[#22D3EE] px-3.5 py-1.5 text-xs font-semibold text-white transition-transform hover:scale-[1.03] cursor-pointer"
+                >
+                  <Play className="h-3 w-3" /> Watch Launch
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setBannerDismissed(true)}
+              aria-label="Dismiss announcement"
+              className="rounded-lg p-1.5 text-[#94A3B8] transition-colors hover:bg-white/10 hover:text-[#F8FAFC] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </aside>
+      )}
+
       {/* Top Scroll Progress Bar */}
-      <motion.div
+      <div
+        ref={scrollBarRef}
         aria-hidden="true"
-        style={{ scaleX: prefersReducedMotion ? 0 : scrollBarScaleX }}
+        style={{ transform: 'scaleX(0)' }}
         className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-gradient-to-r from-[#7C5CFC] via-[#22D3EE] to-[#7C5CFC] shadow-[0_0_12px_rgba(34,211,238,0.55)]"
       />
       {/* Top Centered Pill / Minimal Header + Framed Hero (fits cleanly inside 1st viewport screen) */}
@@ -384,55 +681,39 @@ export function LandingPage() {
 
           {/* Hero Stage: DEVANS IQ legible above, robotic hand rising cleanly with zero seam, CTA on z-20 */}
           <div className="relative flex flex-1 flex-col justify-between px-4 pt-3 pb-5 sm:px-10 sm:pt-4 sm:pb-7">
-            {/* Upper Brand Display Title (staggered cybernetic reveal on load) */}
+            {/* Upper Brand Display Title (renders immediately for fast FCP/LCP & zero layout shift) */}
             <div className="relative z-[5] flex select-none justify-center pt-2 sm:pt-3">
               <h1
                 aria-label="DEVANS IQ — Intelligence Behind Every Conversation"
                 className="font-pixel whitespace-nowrap text-center text-[clamp(2.4rem,10.8vw,7.4rem)] leading-[0.92] font-bold tracking-tight text-[#8BB8FF] drop-shadow-[0_0_40px_rgba(37,99,235,0.45)]"
               >
-                {HERO_CHARS.map((ch, idx) => (
-                  <motion.span
-                    key={`${ch}-${idx}`}
-                    aria-hidden="true"
-                    className="inline-block"
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.45,
-                      delay: idx * 0.045,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  >
-                    {ch === ' ' ? '\u00A0' : ch}
-                  </motion.span>
-                ))}
+                DEVANS IQ
               </h1>
             </div>
 
             {/* Bottom-Anchored Cybernetic Hand with parallax + 5s float + seamless mask */}
-            <motion.div
-              style={{ x: handShiftX, y: handShiftY, rotate: handTilt }}
-              className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center sm:bottom-0"
+            <div
+              ref={heroHandRef}
+              className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center transition-transform duration-200 ease-out sm:bottom-0"
             >
               <div className="animate-hero-float">
                 <img
-                  src="/images/hero-hand.jpg"
+                  src="/images/hero-hand.webp"
                   alt="Sculptural chrome cybernetic hand illuminated in cobalt and cyan light representing DEVANS IQ assistant orchestration"
+                  width={840}
+                  height={630}
+                  fetchPriority="high"
+                  decoding="async"
                   className="hero-hand-blend aspect-[4/3] w-[min(108vw,420px)] max-w-none shrink-0 object-cover sm:h-[58svh] sm:max-h-[430px] sm:w-auto lg:h-[64svh] lg:max-h-[495px]"
                 />
               </div>
-            </motion.div>
+            </div>
 
             {/* Subtle Bottom Vignette so tagline & CTA stay crisp over wrist */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-32 bg-gradient-to-t from-[#060B16] via-[#060B16]/85 to-transparent sm:h-32 sm:via-[#060B16]/75" />
 
-            {/* Bottom Left Tagline + Bottom Right Pill CTA (staggered 0.2s after title) */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.22, ease: 'easeOut' }}
-              className="relative z-20 mt-auto flex shrink-0 flex-col items-start justify-between gap-3 pt-4 sm:flex-row sm:items-end"
-            >
+            {/* Bottom Left Tagline + Bottom Right Pill CTA */}
+            <div className="relative z-20 mt-auto flex shrink-0 flex-col items-start justify-between gap-3 pt-4 sm:flex-row sm:items-end">
               <div>
                 <p className="max-w-xs text-sm leading-snug font-medium text-[#F8FAFC] sm:text-lg">
                   Intelligence Behind Every Conversation.
@@ -453,23 +734,20 @@ export function LandingPage() {
                   </span>
                 </Link>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section 2: GET GROUNDED — Mobile Shadow DOM Widget Mockup (VOXA "GET INSPIRED" layout) */}
+        {/* Section 2: GET GROUNDED — Mobile Shadow DOM Widget Mockup */}
         <section id="grounded" className="grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
           {/* Left on desktop, second on mobile/tablet: Glowing Cobalt Card holding Phone Mockup */}
-          <motion.div
+          <div
             ref={phoneRef}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.55, ease: 'easeOut' }}
             className="order-2 relative flex justify-center lg:order-1 lg:col-span-6"
           >
+            <Reveal y={20} durationMs={500} className="w-full flex justify-center">
             <div className="relative w-full max-w-md rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(37,99,235,0.45),rgba(17,24,39,0.85)_72%)] p-4 sm:p-7 border border-white/[0.08]">
               {/* iPhone Bezel Mockup */}
               <div className="mx-auto overflow-hidden rounded-[34px] border-[5px] border-[#1E293B] bg-[#070B14] shadow-2xl">
@@ -519,7 +797,7 @@ export function LandingPage() {
                   <div className="min-h-[104px] rounded-xl border border-white/[0.08] bg-[#111827] p-3 text-[11px] leading-relaxed">
                     <div className="font-medium text-[#22D3EE]">{currentMobile.question}</div>
                     {chatPhase === 'typing' || chatPhase === 'idle' ? (
-                      <div className="mt-2.5 flex items-center gap-1.5" aria-label="Assistant typing">
+                      <div className="mt-2.5 flex items-center gap-1.5" role="status" aria-label="Assistant typing">
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#22D3EE] [animation-delay:0ms]" />
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#22D3EE] [animation-delay:150ms]" />
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#22D3EE] [animation-delay:300ms]" />
@@ -530,14 +808,9 @@ export function LandingPage() {
                           {mobileWords.slice(0, streamCount).join(' ')}
                         </p>
                         {chatPhase === 'done' && (
-                          <motion.div
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: 'spring', stiffness: 380, damping: 22 }}
-                            className="mt-2 inline-flex items-center gap-1 rounded bg-[#182235] px-2 py-0.5 text-[9px] text-[#94A3B8]"
-                          >
+                          <div className="animate-prompt-enter mt-2 inline-flex items-center gap-1 rounded bg-[#182235] px-2 py-0.5 text-[9px] text-[#94A3B8]">
                             <Database className="h-2.5 w-2.5 text-[#22D3EE]" /> {currentMobile.source}
-                          </motion.div>
+                          </div>
                         )}
                       </>
                     )}
@@ -553,8 +826,12 @@ export function LandingPage() {
                       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1220]">
                         <div className="animate-float-card-a">
                           <img
-                            src="/images/corner-docs.jpg"
+                            src="/images/corner-docs.webp"
                             alt="3D translucent knowledge document layers"
+                            width={480}
+                            height={480}
+                            loading="lazy"
+                            decoding="async"
                             className="h-24 w-full object-cover"
                           />
                         </div>
@@ -565,8 +842,12 @@ export function LandingPage() {
                       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1220]">
                         <div className="animate-float-card-b">
                           <img
-                            src="/images/corner-bot.jpg"
+                            src="/images/corner-bot.webp"
                             alt="3D AI assistant core sphere"
+                            width={480}
+                            height={480}
+                            loading="lazy"
+                            decoding="async"
                             className="h-24 w-full object-cover"
                           />
                         </div>
@@ -579,75 +860,58 @@ export function LandingPage() {
                 </div>
               </div>
             </div>
-          </motion.div>
+            </Reveal>
+          </div>
 
           {/* Right on desktop, first on mobile/tablet: Pixel Heading + Copy + White Pill CTA */}
           <div className="order-1 space-y-5 lg:order-2 lg:col-span-6">
             <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
-              <motion.span
-                className="inline-block"
-                initial={{ opacity: 0, x: -16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <Reveal as="span" x={-16} y={0} className="inline-block">
                 GET
-              </motion.span>
+              </Reveal>
               <br />
-              <motion.span
-                className="inline-block"
-                initial={{ opacity: 0, x: 16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <Reveal as="span" x={16} y={0} delayMs={80} className="inline-block">
                 GROUNDED
-              </motion.span>
+              </Reveal>
             </h2>
             <h3 className="text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
               <AssembleWords text="DEVANS IQ — Everything your team needs for customer AI" delayBase={0.12} />
             </h3>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45, delay: 0.18 }}
+            <Reveal
+              as="p"
+              y={12}
+              delayMs={180}
               className="max-w-lg text-sm leading-relaxed text-[#94A3B8] sm:text-base"
             >
               Ingest website URLs, PDFs, DOCX, TXT, Markdown, CSV files, and Q&amp;A pairs into an
               isolated vector knowledge base. Every chatbot streams grounded answers with real
               citations and follows strict fallback rules when information isn&apos;t present.
-            </motion.p>
+            </Reveal>
             <div className="flex flex-wrap gap-2 pt-1 text-xs text-[#CBD5E1]">
               {['Website Crawling (SSRF Safe)', 'PDF & DOCX', 'Q&A Pairs', 'Zero CSS Leakage'].map(
                 (tag, idx) => (
-                  <motion.span
+                  <Reveal
                     key={tag}
-                    initial={{ opacity: 0, y: 10, scale: 0.94 }}
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.35, delay: 0.2 + idx * 0.06 }}
+                    as="span"
+                    y={10}
+                    scale={0.94}
+                    delayMs={180 + idx * 50}
+                    durationMs={340}
                     className="rounded-full border border-white/10 bg-[#111827] px-3 py-1"
                   >
                     {tag}
-                  </motion.span>
+                  </Reveal>
                 ),
               )}
             </div>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.4, delay: 0.32 }}
-              className="pt-2"
-            >
+            <Reveal y={10} delayMs={280} durationMs={380} className="pt-2">
               <Link
                 to="/signup"
                 className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] sm:text-sm"
               >
                 Create Workspace <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
-            </motion.div>
+            </Reveal>
           </div>
         </section>
 
@@ -655,54 +919,35 @@ export function LandingPage() {
         <section id="advanced-rag" className="grid items-center gap-10 border-t border-white/[0.06] py-14 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
           <div className="space-y-5 lg:col-span-5">
             <h2 className="font-pixel text-[clamp(2.15rem,8vw,3.75rem)] leading-[0.95] font-bold tracking-tight text-[#7DAEFF]">
-              <motion.span
-                className="inline-block"
-                initial={{ opacity: 0, x: -16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <Reveal as="span" x={-16} y={0} className="inline-block">
                 ADVANCED
-              </motion.span>
+              </Reveal>
               <br />
-              <motion.span
-                className="inline-block"
-                initial={{ opacity: 0, x: 16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <Reveal as="span" x={16} y={0} delayMs={80} className="inline-block">
                 RAG
-              </motion.span>
+              </Reveal>
             </h2>
             <h3 className="text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
               <AssembleWords text="Create, train & deploy with DEVANS IQ" delayBase={0.1} />
             </h3>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45, delay: 0.18 }}
+            <Reveal
+              as="p"
+              y={12}
+              delayMs={160}
               className="text-sm leading-relaxed text-[#94A3B8] sm:text-base"
             >
               From instant policy lookups to multi-tenant support orchestration, DEVANS IQ pairs fast
               Groq streaming with PostgreSQL Row Level Security and atomic monthly quotas. Click any
               card to preview how grounded citations work.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.4, delay: 0.26 }}
-              className="pt-2"
-            >
+            </Reveal>
+            <Reveal y={10} delayMs={240} durationMs={380} className="pt-2">
               <Link
                 to="/signup"
                 className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050811] transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] sm:text-sm"
               >
                 Start Building <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
-            </motion.div>
+            </Reveal>
           </div>
 
           <div className="lg:col-span-7">
@@ -711,16 +956,12 @@ export function LandingPage() {
                 {advancedCards.map((card, idx) => {
                   const active = activePromptIdx === idx
                   return (
-                    <motion.button
-                      key={card.id}
+                    <Reveal key={card.id} y={18} delayMs={idx * 70}>
+                    <button
                       type="button"
                       onClick={() => setActivePromptIdx(idx)}
                       onMouseMove={handleCardSpotlight}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.45, delay: idx * 0.08, ease: 'easeOut' }}
-                      className={`group relative flex min-h-[112px] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-colors cursor-pointer sm:min-h-[145px] ${
+                      className={`group relative flex h-full w-full min-h-[112px] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-colors cursor-pointer sm:min-h-[145px] ${
                         active
                           ? 'border-[#22D3EE]/70 bg-[#0D2149]/90 shadow-[0_0_24px_rgba(34,211,238,0.18)]'
                           : 'border-white/[0.1] bg-[#09152E]/80 hover:border-white/25'
@@ -743,30 +984,23 @@ export function LandingPage() {
                       <span className="relative z-10 text-[10px] font-medium text-[#94A3B8]">
                         DEVANS IQ
                       </span>
-                    </motion.button>
+                    </button>
+                    </Reveal>
                   )
                 })}
               </div>
 
               {/* Grounded Output Bar below 2x2 grid (cross-fade + slide transition) */}
               <div className="mt-4 min-h-[96px] rounded-2xl border border-white/[0.1] bg-[#060B16]/90 p-4 text-xs">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentPrompt.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.22, ease: 'easeOut' }}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#22D3EE]">
-                      <span className="font-semibold">Simulated Grounded Output</span>
-                      <span className="rounded bg-[#111827] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
-                        {currentPrompt.cite}
-                      </span>
-                    </div>
-                    <p className="mt-2 leading-relaxed text-[#CBD5E1]">{currentPrompt.reply}</p>
-                  </motion.div>
-                </AnimatePresence>
+                <div key={currentPrompt.id} className="animate-prompt-enter">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#22D3EE]">
+                    <span className="font-semibold">Simulated Grounded Output</span>
+                    <span className="rounded bg-[#111827] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
+                      {currentPrompt.cite}
+                    </span>
+                  </div>
+                  <p className="mt-2 leading-relaxed text-[#CBD5E1]">{currentPrompt.reply}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -781,76 +1015,87 @@ export function LandingPage() {
             <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl lg:text-4xl">
               <AssembleWords text="New business horizons with Multi-Tenant Studio" />
             </h2>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45, delay: 0.16 }}
+            <Reveal
+              as="p"
+              y={12}
+              delayMs={150}
               className="mt-2.5 text-xs leading-relaxed text-[#94A3B8] sm:text-sm"
             >
               Configure chatbot behaviour, appearance, domain allowlists, analytics, and audit logs in
               one lightweight workspace control plane.
-            </motion.p>
+            </Reveal>
           </div>
 
           <div ref={studioWindowRef} className="relative mx-auto mt-6 w-full max-w-5xl sm:mt-8 lg:mt-10 lg:px-6 xl:px-0">
             {/* 4 Tilted Visual Corner Cards assembling inward into place on scroll + scale-up on hover */}
             <div className="pointer-events-none hidden lg:block">
-              <motion.div
-                initial={{ opacity: 0, x: -24, y: -16, rotate: -14, scale: 0.92 }}
-                whileInView={{ opacity: 1, x: 0, y: 0, rotate: -6, scale: 1 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              <Reveal
+                x={-24}
+                y={-16}
+                scale={0.92}
+                rotStart={-14}
+                rotEnd={-6}
+                delayMs={80}
+                durationMs={520}
                 className="pointer-events-auto absolute -top-6 -left-2 z-20 w-32 xl:-top-7 xl:-left-8 xl:w-40"
               >
                 <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
-                  <img src="/images/corner-docs.jpg" alt="3D knowledge vectors" className="h-20 w-full object-cover xl:h-24" />
+                  <img src="/images/corner-docs.webp" alt="3D knowledge vectors" width={480} height={480} loading="lazy" decoding="async" className="h-20 w-full object-cover xl:h-24" />
                   <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Vector Knowledge</div>
                 </div>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 24, y: -16, rotate: 14, scale: 0.92 }}
-                whileInView={{ opacity: 1, x: 0, y: 0, rotate: 6, scale: 1 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              </Reveal>
+              <Reveal
+                x={24}
+                y={-16}
+                scale={0.92}
+                rotStart={14}
+                rotEnd={6}
+                delayMs={140}
+                durationMs={520}
                 className="pointer-events-auto absolute -top-6 -right-2 z-20 w-32 xl:-top-7 xl:-right-8 xl:w-40"
               >
                 <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
-                  <img src="/images/corner-bot.jpg" alt="3D assistant hardware orb" className="h-20 w-full object-cover xl:h-24" />
+                  <img src="/images/corner-bot.webp" alt="3D assistant hardware orb" width={480} height={480} loading="lazy" decoding="async" className="h-20 w-full object-cover xl:h-24" />
                   <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Custom Studio Bot</div>
                 </div>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: -24, y: 16, rotate: -4, scale: 0.92 }}
-                whileInView={{ opacity: 1, x: 0, y: 0, rotate: 3, scale: 1 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              </Reveal>
+              <Reveal
+                x={-24}
+                y={16}
+                scale={0.92}
+                rotStart={-4}
+                rotEnd={3}
+                delayMs={200}
+                durationMs={520}
                 className="pointer-events-auto absolute -bottom-6 -left-2 z-20 w-32 xl:-bottom-7 xl:-left-8 xl:w-40"
               >
                 <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
-                  <img src="/images/corner-shield.jpg" alt="3D sapphire tenant shield" className="h-20 w-full object-cover xl:h-24" />
+                  <img src="/images/corner-shield.webp" alt="3D sapphire tenant shield" width={480} height={480} loading="lazy" decoding="async" className="h-20 w-full object-cover xl:h-24" />
                   <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">RLS Isolation</div>
                 </div>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 24, y: 16, rotate: 4, scale: 0.92 }}
-                whileInView={{ opacity: 1, x: 0, y: 0, rotate: -3, scale: 1 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              </Reveal>
+              <Reveal
+                x={24}
+                y={16}
+                scale={0.92}
+                rotStart={4}
+                rotEnd={-3}
+                delayMs={260}
+                durationMs={520}
                 className="pointer-events-auto absolute -bottom-6 -right-2 z-20 w-32 xl:-bottom-7 xl:-right-8 xl:w-40"
               >
                 <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080D18] shadow-2xl transition-transform duration-300 ease-out hover:scale-[1.06]">
-                  <img src="/images/corner-chart.jpg" alt="3D analytics bars" className="h-20 w-full object-cover xl:h-24" />
+                  <img src="/images/corner-chart.webp" alt="3D analytics bars" width={480} height={480} loading="lazy" decoding="async" className="h-20 w-full object-cover xl:h-24" />
                   <div className="px-2.5 py-1.5 text-[10px] font-medium text-[#CBD5E1] xl:text-[11px]">Token Analytics</div>
                 </div>
-              </motion.div>
+              </Reveal>
             </div>
 
             {/* Central Desktop macOS Window Frame (flattens from rotateX(6deg) -> 0deg on scroll) */}
             <div style={{ perspective: 1200 }}>
-              <motion.div
-                style={{ rotateX: prefersReducedMotion ? 0 : studioRotateX }}
-                className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0B101B] shadow-[0_30px_100px_rgba(37,99,235,0.22)] will-change-transform"
+              <div
+                ref={studioCardRef}
+                className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0B101B] shadow-[0_30px_100px_rgba(37,99,235,0.22)] transition-transform duration-150 ease-out will-change-transform"
               >
               {/* Window Title Bar */}
               <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#111827] px-3 py-2.5 sm:px-4 sm:py-3">
@@ -867,7 +1112,7 @@ export function LandingPage() {
                     type="button"
                     onClick={() => setStudioView('preview')}
                     className={`rounded px-2 py-0.5 cursor-pointer ${
-                      studioView === 'preview' ? 'bg-[#7C5CFC] text-white' : 'text-[#94A3B8]'
+                      studioView === 'preview' ? 'bg-[#5B3DF5] text-white' : 'text-[#94A3B8]'
                     }`}
                   >
                     Studio UI
@@ -876,7 +1121,7 @@ export function LandingPage() {
                     type="button"
                     onClick={() => setStudioView('snippet')}
                     className={`rounded px-2 py-0.5 cursor-pointer ${
-                      studioView === 'snippet' ? 'bg-[#7C5CFC] text-white' : 'text-[#94A3B8]'
+                      studioView === 'snippet' ? 'bg-[#5B3DF5] text-white' : 'text-[#94A3B8]'
                     }`}
                   >
                     Embed
@@ -992,19 +1237,19 @@ export function LandingPage() {
                   )}
                 </div>
               </div>
-              </motion.div>
+              </div>
             </div>
 
             {/* Mobile/Tablet Visual Grid Replacement for Corner Cards */}
             <div className="mt-6 grid grid-cols-2 gap-3 lg:hidden">
               {[
-                { src: '/images/corner-docs.jpg', label: 'Vector Knowledge' },
-                { src: '/images/corner-bot.jpg', label: 'Studio Behaviour' },
-                { src: '/images/corner-shield.jpg', label: 'RLS Isolation' },
-                { src: '/images/corner-chart.jpg', label: 'Token Analytics' },
+                { src: '/images/corner-docs.webp', label: 'Vector Knowledge' },
+                { src: '/images/corner-bot.webp', label: 'Studio Behaviour' },
+                { src: '/images/corner-shield.webp', label: 'RLS Isolation' },
+                { src: '/images/corner-chart.webp', label: 'Token Analytics' },
               ].map((card) => (
                 <div key={card.label} className="overflow-hidden rounded-xl border border-white/10 bg-[#0B101B]">
-                  <img src={card.src} alt={card.label} className="h-28 w-full object-cover" />
+                  <img src={card.src} alt={card.label} width={480} height={480} loading="lazy" decoding="async" className="h-28 w-full object-cover" />
                   <div className="px-3 py-2 text-xs font-medium text-[#CBD5E1]">{card.label}</div>
                 </div>
               ))}
@@ -1016,31 +1261,28 @@ export function LandingPage() {
         <section id="pricing" className="py-14 sm:py-20">
           <div className="relative overflow-hidden rounded-[24px] border border-white/[0.1] bg-[linear-gradient(180deg,#163F96_0%,#0B1D47_46%,#060C19_100%)] p-5 sm:rounded-[28px] sm:p-10 lg:p-12">
             {/* Watermark Pixel Display Word */}
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.55, ease: 'easeOut' }}
+            <Reveal
+              y={18}
+              durationMs={550}
+              ariaHidden
               className="font-pixel pointer-events-none select-none text-[clamp(2.5rem,13vw,9.5rem)] leading-none font-bold tracking-wider text-white/[0.1]"
             >
               PRICING
-            </motion.div>
+            </Reveal>
 
             <div className="relative -mt-3 flex flex-col justify-between gap-4 sm:-mt-8 sm:flex-row sm:items-end">
               <div>
                 <h2 className="text-xl font-bold tracking-tight text-white sm:text-4xl">
                   <AssembleWords text="Simple INR plans verified server-side" delayBase={0.08} />
                 </h2>
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.45, delay: 0.16 }}
+                <Reveal
+                  as="p"
+                  y={10}
+                  delayMs={160}
                   className="mt-2 text-xs text-blue-100/75 sm:text-sm"
                 >
                   All plan prices and monthly allowances load directly from PostgreSQL and are enforced server-side.
-                </motion.p>
+                </Reveal>
               </div>
 
               <div className="inline-flex self-start rounded-full border border-white/15 bg-black/25 p-1 text-xs">
@@ -1332,26 +1574,25 @@ export function LandingPage() {
             <h2 className="font-pixel text-center text-2xl font-bold text-[#7DAEFF] sm:text-4xl">
               <AssembleWords text="FAQ" />
             </h2>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.4, delay: 0.08 }}
+            <Reveal
+              as="p"
+              y={10}
+              delayMs={80}
+              durationMs={400}
               className="mt-2 text-center text-sm text-[#94A3B8]"
             >
               Security, architecture, and deployment answers
-            </motion.p>
+            </Reveal>
             <div className="mt-8 space-y-3">
               {faqs.map((faq, idx) => {
                 const isOpen = openFaq === idx
                 const panelId = `faq-panel-${idx}`
                 return (
-                  <motion.div
+                  <Reveal
                     key={faq.q}
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.4, delay: idx * 0.06, ease: 'easeOut' }}
+                    y={14}
+                    delayMs={idx * 60}
+                    durationMs={400}
                     className="rounded-2xl border border-white/[0.08] bg-[#0B101B]"
                   >
                     <button
@@ -1381,7 +1622,7 @@ export function LandingPage() {
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </Reveal>
                 )
               })}
             </div>
@@ -1419,10 +1660,11 @@ export function LandingPage() {
               </nav>
             </div>
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]">Legal (Draft)</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]">Legal</div>
               <nav className="mt-3 flex flex-col space-y-2 text-xs text-[#94A3B8]" aria-label="Legal footer links">
                 <Link to="/privacy" className="hover:text-[#F8FAFC]">Privacy Policy</Link>
                 <Link to="/terms" className="hover:text-[#F8FAFC]">Terms of Service</Link>
+                <Link to="/cookie-policy" className="hover:text-[#F8FAFC]">Cookie Policy</Link>
                 <Link to="/refund-policy" className="hover:text-[#F8FAFC]">Refund &amp; Cancellation</Link>
                 <Link to="/data-retention" className="hover:text-[#F8FAFC]">Data Retention</Link>
               </nav>
@@ -1436,6 +1678,5 @@ export function LandingPage() {
         </div>
       </footer>
     </div>
-    </MotionConfig>
   )
 }
