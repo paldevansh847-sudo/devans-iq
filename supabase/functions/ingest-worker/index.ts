@@ -59,34 +59,64 @@ interface WorkerSummaryItem {
   error?: string
 }
 
+interface CrawledPage {
+  url: string
+  title: string
+  text: string
+}
+
+interface CrawlResult {
+  pages: CrawledPage[]
+  skippedLinks: Array<{ url: string; reason: string }>
+}
+
 async function crawlWebsite(
   startUrl: string,
   maxPages: number,
-): Promise<Array<{ url: string; title: string; text: string }>> {
+): Promise<CrawlResult> {
   const limit = Math.min(Math.max(maxPages, 1), MAX_CRAWL_PAGES)
   const visited = new Set<string>()
   const queue: string[] = [startUrl]
-  const pages: Array<{ url: string; title: string; text: string }> = []
+  const pages: CrawledPage[] = []
+  const skippedLinks: Array<{ url: string; reason: string }> = []
+  let isFirstPage = true
 
   while (queue.length > 0 && pages.length < limit) {
     const nextUrl = queue.shift()!
     if (visited.has(nextUrl)) continue
     visited.add(nextUrl)
 
-    const { finalUrl, html } = await safeFetchHtml(nextUrl)
-    visited.add(finalUrl)
-    const extracted = extractHtmlPage(html, finalUrl)
-    if (extracted.text.length > 0) {
-      pages.push({ url: finalUrl, title: extracted.title || finalUrl, text: extracted.text })
-    }
-    for (const link of extracted.links) {
-      if (!visited.has(link) && queue.length + pages.length < limit * 3) {
-        queue.push(link)
+    try {
+      const { finalUrl, html } = await safeFetchHtml(nextUrl)
+      visited.add(finalUrl)
+      const extracted = extractHtmlPage(html, finalUrl)
+      if (extracted.text.length > 0) {
+        pages.push({ url: finalUrl, title: extracted.title || finalUrl, text: extracted.text })
+      } else if (isFirstPage) {
+        throw new Error('No readable text content found at the provided URL.')
       }
+
+      for (const link of extracted.links) {
+        if (!visited.has(link) && queue.length + pages.length < limit * 3) {
+          queue.push(link)
+        }
+      }
+    } catch (err) {
+      // Seed URL errors or SSRF policy blocks must fail cleanly with real diagnostics.
+      // Broken/non-HTML secondary internal links are skipped without discarding crawled pages.
+      if (isFirstPage || err instanceof SsrfBlockedError) {
+        throw err
+      }
+      skippedLinks.push({
+        url: nextUrl,
+        reason: err instanceof Error ? err.message : 'Fetch error',
+      })
+    } finally {
+      isFirstPage = false
     }
   }
 
-  return pages
+  return { pages, skippedLinks }
 }
 
 async function extractAndChunkSource(
@@ -115,7 +145,7 @@ async function extractAndChunkSource(
   } else if (src.source_type === 'url') {
     if (!src.source_url) throw new Error('Missing source_url.')
     const maxPages = Number(src.metadata?.maxPages ?? 3)
-    const pages = await crawlWebsite(src.source_url, maxPages)
+    const { pages, skippedLinks } = await crawlWebsite(src.source_url, maxPages)
     if (pages.length === 0) {
       throw new Error('No readable text content found at the provided URL.')
     }
@@ -141,6 +171,7 @@ async function extractAndChunkSource(
       ...extraMetadata,
       crawledPages: pages.map((p) => ({ url: p.url, title: p.title })),
       pageCount: pages.length,
+      skippedLinksCount: skippedLinks.length,
     }
   } else {
     if (!src.storage_path) throw new Error('Missing storage_path for uploaded file.')
@@ -305,8 +336,15 @@ async function processWorkerRun(params: {
         err instanceof SsrfBlockedError ||
         err instanceof EmbeddingConfigurationError ||
         message.includes('Invalid DOCX') ||
+        message.includes('Invalid, encrypted, or corrupted') ||
         message.includes('Unsupported content type') ||
-        message.includes('No readable text')
+        message.includes('No readable text') ||
+        message.includes('0 usable text chunks') ||
+        message.includes('binary or corrupted') ||
+        message.includes('Manual knowledge content is empty') ||
+        message.includes('Missing storage_path') ||
+        message.includes('Missing source_url') ||
+        /HTTP 4(00|01|03|04|10|22)\b/.test(message)
 
       await admin.rpc('fail_ingestion_job', {
         p_job_id: job.id,

@@ -7,6 +7,7 @@ import {
 } from '../_shared/chatProvider.ts'
 import { createDefaultEmbeddingProvider } from '../_shared/embeddingProvider.ts'
 import { buildGroundedSystemPrompt, type RetrievedContextChunk } from '../_shared/promptBuilder.ts'
+import { retrieveRelevantKnowledge } from '../_shared/ragRetrieval.ts'
 import {
   applyPromptInjectionGuard,
   extractRequestOriginDomain,
@@ -191,18 +192,12 @@ Deno.serve(async (req) => {
     try {
       const emb = createDefaultEmbeddingProvider()
       const queryVec = await emb.embedText(userMessage)
-      const { data: matched, error: matchErr } = await admin.rpc('match_knowledge_chunks', {
-        p_chatbot_id: bundle.chatbot_id,
-        p_query_embedding: `[${queryVec.join(',')}]`,
-        p_match_count: 4,
-        p_match_threshold: 0.25,
+      chunks = await retrieveRelevantKnowledge({
+        rpcClient: admin,
+        chatbotId: bundle.chatbot_id,
+        queryVector: queryVec,
+        queryText: userMessage,
       })
-      if (matchErr) {
-        console.error('Widget match_knowledge_chunks error:', matchErr.message)
-      }
-      if (Array.isArray(matched)) {
-        chunks = matched as RetrievedContextChunk[]
-      }
     } catch (ragErr) {
       console.warn('Widget RAG lookup skipped:', ragErr)
     }

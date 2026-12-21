@@ -4,6 +4,11 @@ import {
   EmbeddingConfigurationError,
   createDefaultEmbeddingProvider,
 } from '../_shared/embeddingProvider.ts'
+import type { RetrievedContextChunk } from '../_shared/promptBuilder.ts'
+import {
+  DEFAULT_RAG_LEXICAL_FLOOR,
+  selectRelevantChunks,
+} from '../_shared/ragRetrieval.ts'
 
 interface RetrieveRequest {
   chatbotId: string
@@ -65,12 +70,17 @@ Deno.serve(async (req) => {
   }
 
   const matchCount = Math.min(Math.max(Number(body.matchCount ?? 5), 1), 20)
-  const matchThreshold = Math.min(Math.max(Number(body.matchThreshold ?? 0.25), 0), 0.99)
+  const hasExplicitThreshold =
+    typeof body.matchThreshold === 'number' && Number.isFinite(body.matchThreshold)
+  const matchThreshold = Math.min(
+    Math.max(Number(hasExplicitThreshold ? body.matchThreshold : DEFAULT_RAG_LEXICAL_FLOOR), 0),
+    0.99,
+  )
 
   const { data: chunks, error: matchErr } = await userClient.rpc('match_knowledge_chunks', {
     p_chatbot_id: body.chatbotId,
     p_query_embedding: `[${queryVector.join(',')}]`,
-    p_match_count: matchCount,
+    p_match_count: hasExplicitThreshold ? matchCount : Math.max(matchCount, 8),
     p_match_threshold: matchThreshold,
   })
 
@@ -78,10 +88,15 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: matchErr.message }, 400)
   }
 
+  const rawChunks = Array.isArray(chunks) ? (chunks as RetrievedContextChunk[]) : []
+  const finalChunks = hasExplicitThreshold
+    ? selectRelevantChunks(query, rawChunks, matchCount, { bypassCalibration: true })
+    : selectRelevantChunks(query, rawChunks, matchCount)
+
   return jsonResponse({
     chatbotId: body.chatbotId,
     model: embeddingProvider.model,
     dimensions: embeddingProvider.dimensions,
-    chunks: chunks ?? [],
+    chunks: finalChunks,
   })
 })

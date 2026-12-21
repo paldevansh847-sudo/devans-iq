@@ -30,6 +30,9 @@ export interface IngestionJob {
   max_attempts: number
   next_run_at: string
   last_error: string | null
+  next_chunk_index?: number
+  total_chunks?: number
+  locked_until?: string | null
   started_at: string | null
   completed_at: string | null
   created_at: string

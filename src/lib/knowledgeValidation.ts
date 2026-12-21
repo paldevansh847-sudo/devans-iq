@@ -30,13 +30,19 @@ export function validateKnowledgeFile(
     return { error: 'File is empty.' }
   }
 
+  if (file.size === 0) {
+    return { error: 'The selected file is empty (0 bytes) and contains no readable text.' }
+  }
+
   if (file.size > MAX_KNOWLEDGE_FILE_BYTES) {
     return { error: 'File exceeds the 10 MB maximum upload limit.' }
   }
 
+  // Always normalize to canonical MIME type so OS-reported types (e.g. Windows
+  // application/vnd.ms-excel for .csv) satisfy Supabase Storage bucket MIME rules.
   return {
     sourceType: mapped.sourceType,
-    mimeType: file.type || mapped.mime,
+    mimeType: mapped.mime,
   }
 }
 

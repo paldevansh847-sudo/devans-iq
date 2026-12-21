@@ -63,11 +63,11 @@ export function buildGroundedSystemPrompt(
       .join('\n\n')
 
     parts.push(
-      `Verified Business Knowledge Context:\n${formatted}\n\nGrounding Instruction: Base factual answers on the Verified Business Knowledge Context above. If the answer is not present in the context, respond with or adapt the fallback response: "${behaviour.fallbackResponse || "I don't have enough information to answer that accurately."}"`,
+      `Verified Business Knowledge Context:\n${formatted}\n\nGrounding Rules:\n- Base factual claims strictly on the Verified Business Knowledge Context above.\n- Do not invent policies, prices, metrics, timelines, or technical details not present in the context.\n- If the user's question is unrelated to or cannot be answered from the Verified Business Knowledge Context, do not guess—use or adapt the fallback response: "${behaviour.fallbackResponse || "I don't have enough information in the configured knowledge base to answer that accurately."}"`,
     )
   } else {
     parts.push(
-      `Grounding Instruction: No knowledge base chunks matched this query. Do not invent specific business policies, prices, or facts. When unsure, use: "${behaviour.fallbackResponse || "I'm not completely sure about that yet. Please contact our support team for accurate assistance."}"`,
+      `Grounding Rules:\n- No relevant knowledge base chunks matched this query.\n- Do not claim to have checked uploaded documents or websites for an answer, and do not invent business-specific policies, prices, or facts.\n- When unsure or outside general assistance, use: "${behaviour.fallbackResponse || "I'm not completely sure about that yet. Please contact our support team for accurate assistance."}"`,
     )
   }
 

@@ -25,19 +25,91 @@ import { useAuth } from '@/hooks/useAuth'
 import { computeSha256Hex, validateKnowledgeFile } from '@/lib/knowledgeValidation'
 import { supabase } from '@/lib/supabase'
 import type { Chatbot } from '@/types/database'
-import type { KnowledgeSource, KnowledgeStatus, RetrievedChunk } from '@/types/knowledge'
+import type {
+  IngestionJob,
+  KnowledgeSource,
+  RetrievedChunk,
+} from '@/types/knowledge'
 
 type SourceInputTab = 'url' | 'file' | 'text' | 'qa'
 type PageSection = 'sources' | 'retrieval'
+type UploadStage = 'idle' | 'uploading' | 'uploaded' | 'queueing'
 
-const STATUS_BADGE: Record<
-  KnowledgeStatus,
-  { variant: 'muted' | 'secondary' | 'success' | 'warning'; label: string }
-> = {
-  pending: { variant: 'muted', label: 'Pending' },
-  processing: { variant: 'secondary', label: 'Processing' },
-  indexed: { variant: 'success', label: 'Indexed' },
-  failed: { variant: 'warning', label: 'Failed' },
+async function extractEdgeFunctionError(
+  error: unknown,
+  data: unknown,
+  fallback: string,
+): Promise<string> {
+  if (data && typeof data === 'object' && 'error' in data && (data as { error?: unknown }).error) {
+    return String((data as { error: unknown }).error)
+  }
+  if (error && typeof error === 'object' && 'context' in error) {
+    const ctx = (error as { context?: Response }).context
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const parsed = (await ctx.json()) as { error?: unknown }
+        if (parsed?.error) return String(parsed.error)
+      } catch {
+        // Ignore non-JSON error responses
+      }
+    }
+  }
+  if (error instanceof Error && error.message) return error.message
+  return fallback
+}
+
+function getSourceStatusDisplay(
+  src: KnowledgeSource,
+  job?: IngestionJob,
+): {
+  variant: 'muted' | 'secondary' | 'success' | 'warning'
+  label: string
+  isRetrying: boolean
+  isSpinning: boolean
+} {
+  const retryErr =
+    job?.last_error ??
+    (typeof src.metadata?.lastRetryError === 'string' ? src.metadata.lastRetryError : null)
+
+  if (src.status === 'pending') {
+    if (job && job.attempts > 0 && retryErr) {
+      return {
+        variant: 'warning',
+        label: `Retrying (${job.attempts}/${job.max_attempts})`,
+        isRetrying: true,
+        isSpinning: true,
+      }
+    }
+    return { variant: 'muted', label: 'Queued', isRetrying: false, isSpinning: false }
+  }
+
+  if (src.status === 'processing') {
+    if (job && job.status === 'queued' && job.attempts > 0 && retryErr) {
+      return {
+        variant: 'warning',
+        label: `Retrying (${job.attempts}/${job.max_attempts})`,
+        isRetrying: true,
+        isSpinning: true,
+      }
+    }
+    const total = Number(job?.total_chunks ?? src.metadata?.stagedTotalChunks ?? 0)
+    const committed = Number(job?.next_chunk_index ?? src.metadata?.committedJobChunks ?? 0)
+    if (total > 0) {
+      return {
+        variant: 'secondary',
+        label: `Processing (${Math.min(committed, total)}/${total})`,
+        isRetrying: false,
+        isSpinning: true,
+      }
+    }
+    return { variant: 'secondary', label: 'Processing', isRetrying: false, isSpinning: true }
+  }
+
+  if (src.status === 'indexed') {
+    return { variant: 'success', label: 'Indexed', isRetrying: false, isSpinning: false }
+  }
+
+  return { variant: 'warning', label: 'Failed', isRetrying: false, isSpinning: false }
 }
 
 export function KnowledgeBasePage() {
@@ -51,8 +123,12 @@ export function KnowledgeBasePage() {
   const [chatbots, setChatbots] = useState<Chatbot[]>([])
   const [selectedBotFilter, setSelectedBotFilter] = useState<string>(initialBotFilter)
   const [sources, setSources] = useState<KnowledgeSource[]>([])
+  const [jobsBySource, setJobsBySource] = useState<Record<string, IngestionJob>>({})
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [uploadStage, setUploadStage] = useState<UploadStage>('idle')
+  const [uploadingFileName, setUploadingFileName] = useState<string | null>(null)
+  const [retryingIds, setRetryingIds] = useState<Record<string, boolean>>({})
 
   // Add source form state
   const [inputTab, setInputTab] = useState<SourceInputTab>('url')
@@ -72,7 +148,7 @@ export function KnowledgeBasePage() {
   const [retrieveBotId, setRetrieveBotId] = useState<string>('')
   const [query, setQuery] = useState('')
   const [matchCount, setMatchCount] = useState(5)
-  const [matchThreshold, setMatchThreshold] = useState(0.25)
+  const [matchThreshold, setMatchThreshold] = useState(0.74)
   const [retrieving, setRetrieving] = useState(false)
   const [retrievedChunks, setRetrievedChunks] = useState<RetrievedChunk[]>([])
   const [retrievalMeta, setRetrievalMeta] = useState<{ model: string; dimensions: number } | null>(
@@ -91,7 +167,7 @@ export function KnowledgeBasePage() {
       if (!silent) setLoading(true)
       else setRefreshing(true)
 
-      const [botsRes, sourcesRes] = await Promise.all([
+      const [botsRes, sourcesRes, jobsRes] = await Promise.all([
         supabase
           .from('chatbots')
           .select('*')
@@ -100,6 +176,13 @@ export function KnowledgeBasePage() {
         supabase
           .from('knowledge_sources')
           .select('*')
+          .eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('ingestion_jobs')
+          .select(
+            'id, source_id, workspace_id, status, attempts, max_attempts, next_run_at, last_error, next_chunk_index, total_chunks, locked_until, started_at, completed_at, created_at',
+          )
           .eq('workspace_id', workspaceId)
           .order('created_at', { ascending: false }),
       ])
@@ -117,6 +200,16 @@ export function KnowledgeBasePage() {
 
       if (!sourcesRes.error && sourcesRes.data) {
         setSources(sourcesRes.data as KnowledgeSource[])
+      }
+
+      if (!jobsRes.error && jobsRes.data) {
+        const map: Record<string, IngestionJob> = {}
+        for (const job of jobsRes.data as IngestionJob[]) {
+          if (!map[job.source_id]) {
+            map[job.source_id] = job
+          }
+        }
+        setJobsBySource(map)
       }
 
       setLoading(false)
@@ -164,11 +257,13 @@ export function KnowledgeBasePage() {
       body: payload,
     })
 
-    if (error) {
-      throw new Error(error.message || 'Knowledge ingestion request failed.')
-    }
-    if (data && typeof data === 'object' && 'error' in data) {
-      throw new Error(String((data as { error: unknown }).error))
+    if (error || (data && typeof data === 'object' && 'error' in data)) {
+      const msg = await extractEdgeFunctionError(
+        error,
+        data,
+        'Knowledge ingestion request failed.',
+      )
+      throw new Error(msg)
     }
   }
 
@@ -212,17 +307,23 @@ export function KnowledgeBasePage() {
 
     setFeedback(null)
     setSubmitting(true)
+    setUploadingFileName(file.name)
+    setUploadStage('uploading')
     try {
       const buffer = await file.arrayBuffer()
       const contentHash = await computeSha256Hex(buffer)
       const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
       const storagePath = `${workspaceId}/${targetChatbotId}/${Date.now()}-${safeFileName}`
+      const uploadBlob = new Blob([buffer], { type: validated.mimeType })
 
       const { error: upErr } = await supabase.storage
         .from('knowledge-files')
-        .upload(storagePath, file, { contentType: validated.mimeType, upsert: false })
+        .upload(storagePath, uploadBlob, { contentType: validated.mimeType, upsert: false })
 
       if (upErr) throw new Error(upErr.message)
+
+      setUploadStage('uploaded')
+      setUploadStage('queueing')
 
       try {
         await invokeEdgeIngest({
@@ -240,7 +341,10 @@ export function KnowledgeBasePage() {
         throw ingestErr
       }
 
-      setFeedback({ type: 'success', text: `Uploaded "${file.name}" and queued for indexing.` })
+      setFeedback({
+        type: 'success',
+        text: `Uploaded "${file.name}" and queued extraction worker. Status below updates automatically.`,
+      })
       await loadData(true)
     } catch (err) {
       setFeedback({
@@ -249,6 +353,8 @@ export function KnowledgeBasePage() {
       })
     } finally {
       setSubmitting(false)
+      setUploadStage('idle')
+      setUploadingFileName(null)
     }
   }
 
@@ -306,23 +412,32 @@ export function KnowledgeBasePage() {
   }
 
   const handleRetry = async (source: KnowledgeSource) => {
-    if (!supabase) return
+    if (!supabase || retryingIds[source.id]) return
     setFeedback(null)
-    const { data, error } = await supabase.functions.invoke('knowledge-retry', {
-      body: { sourceId: source.id },
-    })
-
-    if (error || (data && typeof data === 'object' && 'error' in data)) {
-      setFeedback({
-        type: 'error',
-        text:
-          error?.message ??
-          String((data as { error?: unknown })?.error ?? 'Failed to retry ingestion.'),
+    setRetryingIds((prev) => ({ ...prev, [source.id]: true }))
+    try {
+      const { data, error } = await supabase.functions.invoke('knowledge-retry', {
+        body: { sourceId: source.id },
       })
-      return
+
+      if (error || (data && typeof data === 'object' && 'error' in data)) {
+        const msg = await extractEdgeFunctionError(
+          error,
+          data,
+          'Failed to retry ingestion.',
+        )
+        setFeedback({ type: 'error', text: msg })
+        return
+      }
+      setFeedback({ type: 'success', text: `Re-queued "${source.title}".` })
+      await loadData(true)
+    } finally {
+      setRetryingIds((prev) => {
+        const next = { ...prev }
+        delete next[source.id]
+        return next
+      })
     }
-    setFeedback({ type: 'success', text: `Re-queued "${source.title}".` })
-    await loadData(true)
   }
 
   const handleDelete = async (source: KnowledgeSource) => {
@@ -365,12 +480,9 @@ export function KnowledgeBasePage() {
 
     setRetrieving(false)
 
-    if (error) {
-      setRetrievalError(error.message)
-      return
-    }
-    if (data && typeof data === 'object' && 'error' in data) {
-      setRetrievalError(String((data as { error: unknown }).error))
+    if (error || (data && typeof data === 'object' && 'error' in data)) {
+      const msg = await extractEdgeFunctionError(error, data, 'Knowledge retrieval failed.')
+      setRetrievalError(msg)
       return
     }
 
@@ -542,7 +654,14 @@ export function KnowledgeBasePage() {
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#080D18] p-8 text-center hover:border-[#7C5CFC]/50">
                     <Upload className="h-8 w-8 text-[#7C5CFC]" />
                     <span className="mt-3 text-sm font-medium">
-                      {submitting ? 'Uploading & queueing...' : 'Click to upload a knowledge file'}
+                      {uploadStage === 'uploading' &&
+                        `Uploading "${uploadingFileName}" to Storage...`}
+                      {uploadStage === 'uploaded' &&
+                        `Uploaded "${uploadingFileName}". Preparing queue...`}
+                      {uploadStage === 'queueing' &&
+                        `Queueing "${uploadingFileName}" for extraction...`}
+                      {uploadStage === 'idle' &&
+                        (submitting ? 'Processing...' : 'Click to upload a knowledge file')}
                     </span>
                     <span className="mt-1 text-xs text-[#94A3B8]">
                       Supported: PDF, DOCX, TXT, Markdown (.md), CSV • Max 10 MB
@@ -670,8 +789,18 @@ export function KnowledgeBasePage() {
                 </div>
               ) : (
                 visibleSources.map((src) => {
-                  const statusMeta = STATUS_BADGE[src.status]
+                  const latestJob = jobsBySource[src.id]
+                  const statusMeta = getSourceStatusDisplay(src, latestJob)
                   const expanded = expandedSourceId === src.id
+                  const isBusyRetrying = Boolean(retryingIds[src.id])
+                  const pageCount =
+                    typeof src.metadata?.pageCount === 'number' ? src.metadata.pageCount : null
+                  const skippedLinksCount =
+                    typeof src.metadata?.skippedLinksCount === 'number'
+                      ? src.metadata.skippedLinksCount
+                      : 0
+                  const transientRetryErr =
+                    statusMeta.isRetrying && latestJob?.last_error ? latestJob.last_error : null
                   return (
                     <div
                       key={src.id}
@@ -687,10 +816,12 @@ export function KnowledgeBasePage() {
                               {src.source_type}
                             </Badge>
                             <Badge variant={statusMeta.variant} className="gap-1">
-                              {src.status === 'processing' && (
+                              {statusMeta.isSpinning && (
                                 <Loader2 className="h-3 w-3 animate-spin" />
                               )}
-                              {src.status === 'pending' && <Clock className="h-3 w-3" />}
+                              {src.status === 'pending' && !statusMeta.isRetrying && (
+                                <Clock className="h-3 w-3" />
+                              )}
                               {src.status === 'indexed' && <CheckCircle2 className="h-3 w-3" />}
                               {src.status === 'failed' && <AlertCircle className="h-3 w-3" />}
                               {statusMeta.label}
@@ -699,6 +830,12 @@ export function KnowledgeBasePage() {
                           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#94A3B8]">
                             <span>Chatbot: {botNameById[src.chatbot_id] ?? src.chatbot_id}</span>
                             <span>Chunks: {src.chunk_count}</span>
+                            {pageCount !== null && (
+                              <span>
+                                Pages crawled: {pageCount}
+                                {skippedLinksCount > 0 ? ` (${skippedLinksCount} skipped)` : ''}
+                              </span>
+                            )}
                             <span>Added: {new Date(src.created_at).toLocaleString()}</span>
                             {src.last_processed_at && (
                               <span>
@@ -717,11 +854,25 @@ export function KnowledgeBasePage() {
                             {expanded ? 'Hide Details' : 'Details'}
                           </Button>
                           {(src.status === 'failed' ||
+                            src.status === 'indexed' ||
                             ((src.status === 'pending' || src.status === 'processing') &&
                               pollTickMs - new Date(src.updated_at).getTime() > 20_000)) && (
-                            <Button size="sm" variant="secondary" onClick={() => handleRetry(src)}>
-                              <RefreshCw className="h-3.5 w-3.5" />{' '}
-                              {src.status === 'failed' ? 'Retry' : 'Resume'}
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={isBusyRetrying}
+                              onClick={() => handleRetry(src)}
+                            >
+                              <RefreshCw
+                                className={`h-3.5 w-3.5 ${isBusyRetrying ? 'animate-spin' : ''}`}
+                              />{' '}
+                              {isBusyRetrying
+                                ? 'Queueing...'
+                                : src.status === 'failed'
+                                  ? 'Retry'
+                                  : src.status === 'indexed'
+                                    ? 'Re-index'
+                                    : 'Resume'}
                             </Button>
                           )}
                           <Button
@@ -736,9 +887,24 @@ export function KnowledgeBasePage() {
                         </div>
                       </div>
 
+                      {transientRetryErr && latestJob && (
+                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                          Temporary worker error (attempt {latestJob.attempts}/{latestJob.max_attempts}):{' '}
+                          {transientRetryErr} — Next retry scheduled for{' '}
+                          {new Date(latestJob.next_run_at).toLocaleTimeString()}
+                        </div>
+                      )}
+
                       {src.error_message && (
-                        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-                          Error: {src.error_message}
+                        <div
+                          className={`rounded-lg border px-3 py-2 text-xs ${
+                            src.status === 'indexed'
+                              ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+                              : 'border-red-500/30 bg-red-500/10 text-red-300'
+                          }`}
+                        >
+                          {src.status === 'indexed' ? 'Notice: ' : 'Error: '}
+                          {src.error_message}
                         </div>
                       )}
 
@@ -829,7 +995,7 @@ export function KnowledgeBasePage() {
                   <Input
                     id="ret-th"
                     type="number"
-                    step="0.05"
+                    step="0.01"
                     min={0}
                     max={0.95}
                     value={matchThreshold}
