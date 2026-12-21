@@ -22,12 +22,18 @@ jobs:
         env:
           HAS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
           HAS_PROJECT: ${{ secrets.SUPABASE_PROJECT_REF != '' }}
+          HAS_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD != '' }}
         run: |
           if [ "$HAS_TOKEN" = "true" ] && [ "$HAS_PROJECT" = "true" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "Skipping Supabase auto-deploy: add SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF in GitHub Repository Secrets to enable."
+          fi
+          if [ "$HAS_DB_PASSWORD" = "true" ]; then
+            echo "has_db_password=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_db_password=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Setup Supabase CLI
@@ -44,7 +50,7 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       - name: Push database migrations (when DB password is set)
-        if: steps.check_secrets.outputs.configured == 'true' && secrets.SUPABASE_DB_PASSWORD != ''
+        if: steps.check_secrets.outputs.configured == 'true' && steps.check_secrets.outputs.has_db_password == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

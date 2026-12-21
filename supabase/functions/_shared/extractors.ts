@@ -15,7 +15,20 @@ const TRACKING_QUERY_PARAMS = new Set([
 ])
 
 const SKIPPED_LINK_EXTENSIONS =
-  /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|heic|heif|mp4|webm|mov|avi|mkv|mp3|wav|ogg|m4a|woff2?|ttf|eot|otf|css|m?js|map|pdf|zip|gz|tar|rar|7z|exe|dmg|apk|json|xml|rss|atom)$/i
+  /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|heic|heif|mp4|webm|mov|avi|mkv|mp3|wav|ogg|m4a|woff2?|ttf|eot|otf|css|m?js|cjs|map|pdf|zip|gz|tar|rar|7z|exe|dmg|apk|json|xml|rss|atom|webmanifest)$/i
+
+const SKIPPED_LINK_PATH_PREFIXES = ['/cdn-cgi/', '/_next/static/', '/_nuxt/', '/static/js/', '/static/css/']
+
+export function stripInlineImages(raw: string): string {
+  // Ignore embedded raster/vector image tags, Markdown image embeds, and image data URIs in files & text.
+  return raw
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/!\[[^\]]*\]\[[^\]]*\]/g, ' ')
+    .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, ' ')
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<img\b[^>]*\/?>/gi, ' ')
+    .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/gi, ' ')
+}
 
 export function cleanText(raw: string): string {
   return raw
@@ -24,6 +37,7 @@ export function cleanText(raw: string): string {
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
     .replace(/[ \t]+/g, ' ')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
@@ -95,7 +109,7 @@ export function decodeHtmlEntities(input: string): string {
 export function extractTxtOrMd(bytes: Uint8Array): string {
   assertNotBinaryText(bytes, 'Text/Markdown file')
   const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  const cleaned = cleanText(decoded)
+  const cleaned = cleanText(stripInlineImages(decoded))
   if (!cleaned) {
     throw new Error('No readable text could be extracted from this text file.')
   }
@@ -159,7 +173,10 @@ export function extractCsv(bytes: Uint8Array): string {
   for (let r = 1; r < rows.length; r++) {
     const cells = rows[r]
     const pairs = cells
-      .map((val, idx) => (val ? `${headers[idx] || `Column ${idx + 1}`}: ${val}` : ''))
+      .map((val, idx) => {
+        const cleanVal = cleanText(stripInlineImages(val))
+        return cleanVal ? `${headers[idx] || `Column ${idx + 1}`}: ${cleanVal}` : ''
+      })
       .filter(Boolean)
     if (pairs.length > 0) lines.push(pairs.join('; '))
   }
@@ -190,7 +207,12 @@ export async function extractDocx(bytes: Uint8Array): Promise<string> {
   }
 
   const xml = await docFile.async('text')
-  const withParagraphs = xml
+  // Explicitly ignore embedded pictures/drawings/media metadata inside DOCX files; extract text only.
+  const withoutImages = xml
+    .replace(/<pic:pic\b[^>]*>[\s\S]*?<\/pic:pic>/gi, ' ')
+    .replace(/<v:imagedata\b[^>]*\/?>/gi, ' ')
+    .replace(/<wp:docPr\b[^>]*\/?>/gi, ' ')
+  const withParagraphs = withoutImages
     .replace(/<\/w:p>/g, '\n\n')
     .replace(/<\/w:tr>/g, '\n')
     .replace(/<\/w:tc>/g, ' ')
@@ -198,7 +220,7 @@ export async function extractDocx(bytes: Uint8Array): Promise<string> {
     .replace(/<w:tab\s*\/>/g, ' ')
     .replace(/<[^>]+>/g, '')
 
-  const cleaned = cleanText(decodeHtmlEntities(withParagraphs))
+  const cleaned = cleanText(stripInlineImages(decodeHtmlEntities(withParagraphs)))
   if (!cleaned) {
     throw new Error('No readable text could be extracted from this DOCX file.')
   }
@@ -220,7 +242,7 @@ export async function extractPdf(bytes: Uint8Array): Promise<string> {
     )
   }
 
-  const cleaned = cleanText(rawText)
+  const cleaned = cleanText(stripInlineImages(rawText))
   if (!cleaned) {
     throw new Error('No readable text found in PDF (document may be scanned or image-only).')
   }
@@ -274,12 +296,24 @@ function extractMetaDescription(html: string): string {
 }
 
 export function normalizeCrawlUrl(rawHref: string, baseUrl: string): string | null {
+  const trimmed = rawHref.trim()
+  if (
+    !trimmed ||
+    trimmed.startsWith('#') ||
+    /^(?:javascript|mailto|tel|data|blob):/i.test(trimmed)
+  ) {
+    return null
+  }
   try {
     const base = new URL(baseUrl)
-    const resolved = new URL(rawHref, base)
+    const resolved = new URL(trimmed, base)
     if (resolved.origin !== base.origin) return null
     if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null
     if (SKIPPED_LINK_EXTENSIONS.test(resolved.pathname)) return null
+    const lowerPath = resolved.pathname.toLowerCase()
+    if (SKIPPED_LINK_PATH_PREFIXES.some((prefix) => lowerPath.startsWith(prefix))) {
+      return null
+    }
 
     resolved.hash = ''
     for (const key of Array.from(resolved.searchParams.keys())) {
@@ -301,12 +335,14 @@ export function extractHtmlPage(
   const title = cleanText(decodeHtmlEntities((titleMatch?.[1] ?? '').replace(/<[^>]+>/g, '')))
   const metaDescription = extractMetaDescription(html)
 
+  // Only extract navigation links from <a> tags (never <link rel="modulepreload|stylesheet|icon"> or <base>).
   const links: string[] = []
   const seenLinks = new Set<string>()
-  const hrefRegex = /href=["']([^"'#][^"']*)["']/gi
+  const anchorRegex = /<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
   let match: RegExpExecArray | null
-  while ((match = hrefRegex.exec(html)) !== null) {
-    const normalized = normalizeCrawlUrl(match[1], baseUrl)
+  while ((match = anchorRegex.exec(html)) !== null) {
+    const rawHref = match[1] ?? match[2] ?? ''
+    const normalized = normalizeCrawlUrl(rawHref, baseUrl)
     if (normalized && !seenLinks.has(normalized)) {
       seenLinks.add(normalized)
       links.push(normalized)
